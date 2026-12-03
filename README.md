@@ -21,6 +21,9 @@ Compose·SwiftUI·Flutter를 함께 다룹니다. `git-guard`와 `explain-diff`,
 iOS 프로젝트에서 `android-guard`를 켜 두면 조용히 있을 뿐 `.p12`나 provisioning profile을
 지켜주지는 않습니다.
 
+플러그인 열 개 외에 `orchestrator/`가 있습니다. 마켓플레이스에 올리지 않는 파이썬 런타임이고,
+`agent-orchestrator`가 문서로 정한 왕복을 기계가 돌립니다 — [아래](#오케스트레이터-런타임)에 있습니다.
+
 **<https://deokwooahn.github.io/ahn-cc-kit/>** — 어떤 명령이 막히고 통과하는지 136건을
 표로 볼 수 있습니다. 그 표는 훅 테스트에서 생성되므로 실제 동작과 어긋나지 않습니다.
 
@@ -171,6 +174,8 @@ HTML 한 장을 저장소 밖(`~/explain-diff/`, `EXPLAIN_DIFF_DIR`)에 날짜�
 
 산출물은 `.orchestrate/`에 두고 `.git/info/exclude`로 뺍니다. **팀 저장소 파일을 하나도 고치지 않습니다.**
 
+절차를 손으로 따라도 되고, 이 저장소의 [`orch` 런타임](#오케스트레이터-런타임)에 맡겨도 됩니다.
+둘은 같은 참조 문서를 읽습니다. 자세한 내용은
 [plugins/agent-orchestrator/README.md](plugins/agent-orchestrator/README.md)에 있습니다.
 
 ### ui-contract
@@ -205,6 +210,41 @@ HTML 한 장을 저장소 밖(`~/explain-diff/`, `EXPLAIN_DIFF_DIR`)에 날짜�
 새 화면 파일이 생기면 훅이 한 줄로 **묻습니다.** 막지 않고 고치지도 않습니다 —
 괜찮은 화면을 달라 보이게 바꾸는 것은 개선이 아니기 때문입니다. 자세한 내용은
 [plugins/ui-polish/README.md](plugins/ui-polish/README.md)에 있습니다.
+
+## 오케스트레이터 런타임
+
+`orchestrator/`는 **플러그인이 아닙니다.** `agent-orchestrator`가 문서로 정한 왕복 절차를
+기계가 돌리는 파이썬 패키지라 마켓플레이스에 올리지 않습니다. 절차 문서는 플러그인에 한 벌만
+두고 런타임이 그것을 읽습니다 — 두 벌로 갈라 두면 따로 낡습니다.
+
+의존성 없이 표준 라이브러리만 쓰고 Python 3.12 이상이 필요합니다. `orch` 명령이 깔립니다.
+
+```bash
+pip install ./orchestrator
+```
+
+```bash
+orch init 20261203-작업이름 --task "무엇을 한다"
+orch run       # 계획을 세우고 승인 자리에서 멈춥니다
+orch approve   # 사람이 계획을 읽고 승인합니다
+orch run       # 구현·범위 검사·리뷰를 거쳐 다시 멈춥니다
+orch verify    # 계획의 검증 명령을 돌립니다
+```
+
+**사람이 순서를 틀릴 자리를 없앱니다.** 상태 저장, 역할별 제한 시간과 무활동 감지,
+넘기기 직전 스냅샷, 범위 검사, 호출 후 git 검사를 런타임이 맡습니다. 막히면 실패를
+공급자·환경·에이전트로 갈라 다음에 할 일을 알려 주고, `orch resume`이 그 자리에서 다시 시작합니다.
+재시도에만 추론 강도를 올리고, `orch stats`가 호출 장부를 모아 어느 역할이 얼마를 쓰는지 셉니다.
+
+**승인은 대신 누르지 않습니다.** 계획과 리뷰는 사람이 읽고, 자율 모드에서도 그 자리에 섭니다.
+
+호출 후 git 검사가 따로 있는 이유는 `git-guard`·`android-guard`가 Claude Code의 훅이라
+**Claude가 돌리는 명령만** 보기 때문입니다. `codex exec`로 넘긴 뒤 그쪽이 하는 일은 그 훅을
+거치지 않습니다. 자세한 내용은 [orchestrator/README.md](orchestrator/README.md)에 있습니다.
+
+```bash
+cd orchestrator && PYTHONPATH=src:tests python3 -m unittest discover -s tests -t tests
+```
 
 ## 원하는 프로젝트에서만 켜기
 
@@ -261,6 +301,11 @@ claude plugin uninstall android-guard@ahn-cc-kit
 **`jq`가 없으면 훅이 아무것도 막지 못합니다.** 입력 파싱이 전부 빈 값이 되어, 입력이 깨졌을 때
 통과시키는 경로를 그대로 타기 때문입니다. 그래서 두 플러그인 모두 세션 시작 때 한 번 확인하고
 없으면 알려 줍니다. 이 확인은 `*_DISABLE_DEPS_CHECK=1`로 끌 수 있습니다.
+
+`maestro-e2e`와 `ui-polish`의 훅은 `jq` 없이 돕니다. 막지 않고 알리기만 하는 훅이라
+파싱이 비어도 조용해질 뿐이어서, 세션 시작 확인도 두지 않았습니다.
+
+`orch` 런타임은 Python 3.12 이상을 씁니다. 그 밖의 의존성은 없습니다.
 
 ### android-audit
 
@@ -336,7 +381,11 @@ python3 scripts/check-manifests.py
 
 `.github/workflows/ci.yml`이 PR과 `main` 푸시마다 돌립니다.
 
-- **훅·감사·Context Pack 생성기 검사**를 Ubuntu와 macOS에서 돌립니다. macOS의 `/bin/bash` 3.2에서만 드러나는 버그가 있어 둘 다 봅니다.
+- **훅·감사·생성기 검사**를 Ubuntu와 macOS에서 돌립니다 — `git-guard`, `android-guard`,
+  `android-audit`, `maestro-e2e`, `ui-polish`, `context-pack`. macOS의 `/bin/bash` 3.2에서만
+  드러나는 버그가 있어 둘 다 봅니다.
+- **오케스트레이터 런타임 테스트**를 Python 3.12로, 역시 양쪽 OS에서 돌립니다. 범위 검사와
+  git 검사가 git 동작에 기대고, 그 동작이 플랫폼마다 조금씩 다르기 때문입니다.
 - **매니페스트 검사**(`scripts/check-manifests.py`).
 - **사례 표를 다시 만들고 차이가 없는지** 봅니다. 훅을 고치고 `gen-cases.py`를 돌리지 않으면 여기서 걸립니다.
   감사 샘플은 `--lang ko`로 고정해서 러너의 로케일과 상관없이 같은 결과가 나옵니다.
