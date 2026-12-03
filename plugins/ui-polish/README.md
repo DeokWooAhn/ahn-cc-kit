@@ -26,8 +26,12 @@ claude plugin install unslop@heydamir
 | 문서 | 담는 것 |
 | --- | --- |
 | [mobile.md](skills/polish/references/mobile.md) | 화면을 띄워 보는 법, 웹에 있고 모바일에 없는 것(`:hover`·`box-shadow`), 터치 타깃·글자 크기 설정·모션 줄이기 |
-| [korean.md](skills/polish/references/korean.md) | 굵기·줄바꿈·줄 높이·문구 길이, 금액 열의 고정폭 숫자, 조사 처리 |
+| [korean.md](skills/polish/references/korean.md) | 굵기·줄바꿈·줄 높이·문구 길이, 금액 열의 고정폭 숫자, 조사 처리. **웹 포함** |
 | [design-source.md](skills/polish/references/design-source.md) | 디자인 소스 → 테마 토큰 → 화면 경로, `.pen` 파일, `ui-contract`와의 관계 |
+
+한국어 보정은 **모바일 전용이 아닙니다.** 보정이 필요한 이유가 원본의 값이 영문 기준이라는
+것이지 플랫폼이 아니어서, 원본이 겨냥한 웹에서도 글이 한국어이면 그대로 해당합니다.
+그래서 `korean.md`에는 웹 CSS도 함께 적어 두었습니다.
 
 한국어 보정이 따로 있는 이유는 원본의 값이 영문 기준이기 때문입니다.
 제목 굵기를 700에서 500으로 낮추면 영문에서는 단정해지지만 **한글에서는 위계가 사라질 수 있습니다.**
