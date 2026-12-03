@@ -239,7 +239,7 @@ html:has(dialog[open]){overflow:hidden}
 
 <section>
   <h1 data-i18n="hero.title">에이전트가 실수하기 전에 멈춥니다.</h1>
-  <p class="lede" data-i18n="hero.lede">Android·Gradle·git 작업에서 되돌리기 비싼 행동을 막는 Claude Code 훅, Compose 기준 코드 리뷰 스킬, Android·iOS가 Flow 하나를 같이 쓰는 Maestro E2E 도입 절차. 플러그인 하나는 문제 하나만 다룹니다.</p>
+  <p class="lede" data-i18n="hero.lede">Android·Gradle·git 작업에서 되돌리기 비싼 행동을 막는 Claude Code 훅, Compose 기준 코드 리뷰 스킬, Android·iOS가 Flow 하나를 같이 쓰는 Maestro E2E 도입 절차, 디자인 수치와 에이전트 왕복을 파일로 고정하는 작업 절차. 플러그인 하나는 문제 하나만 다룹니다.</p>
 <pre><span class="c"># <span data-i18n="hero.step1">마켓플레이스 추가</span></span>
 claude plugin marketplace add DeokWooAhn/ahn-cc-kit
 
@@ -289,7 +289,7 @@ claude plugin install android-guard@ahn-cc-kit --scope local</pre>
 <section id="plugins" class="rise">
   <p class="eyebrow" data-i18n="eyebrow.plugins">구성</p>
   <h2 data-i18n="plugins.title">플러그인</h2>
-  <p class="sub" data-i18n="plugins.sub">훅은 하네스가 실행합니다 — 모델이 우회할 수 없고 컨텍스트도 쓰지 않습니다. 스킬은 모델이 필요할 때 읽습니다. Android·Gradle 전용 플러그인과 Android·iOS를 함께 다루는 <code>maestro-e2e</code>, 플랫폼과 무관한 <code>context-pack</code> 같은 작업 도구로 나뉩니다.</p>
+  <p class="sub" data-i18n="plugins.sub">훅은 하네스가 실행합니다 — 모델이 우회할 수 없고 컨텍스트도 쓰지 않습니다. 스킬은 모델이 필요할 때 읽습니다. Android·Gradle 전용 플러그인과 Android·iOS를 함께 다루는 <code>maestro-e2e</code>, Compose·SwiftUI·Flutter 화면을 다루는 <code>ui-contract</code>·<code>ui-polish</code>, 플랫폼과 무관한 <code>context-pack</code>·<code>agent-orchestrator</code> 같은 작업 도구로 나뉩니다.</p>
   <div class="cards">
     <div class="card" data-plugin="android-review" tabindex="0" role="button" aria-haspopup="dialog">
       <h3>android-review</h3>
@@ -331,6 +331,24 @@ claude plugin install android-guard@ahn-cc-kit --scope local</pre>
       <h3>context-pack</h3>
       <p data-i18n="plugins.context">한 번 도입하면 AI가 변경 작업 전에 문제·파일 경계·규칙·검증·완료 조건을 다섯 문서로 작성합니다. 기존 계획과 kit의 역할을 유지하고 그 기준으로 구현·검증합니다.</p>
       <div class="tags"><span class="tag scope" data-i18n="scope.any">모든 저장소</span><span class="tag" data-i18n="tag.skill2">스킬 2</span></div>
+      <span class="more" data-i18n="ui.more">설치와 진행 순서 보기 →</span>
+    </div>
+    <div class="card" data-plugin="agent-orchestrator" tabindex="0" role="button" aria-haspopup="dialog">
+      <h3>agent-orchestrator</h3>
+      <p data-i18n="plugins.orch">계획·구현·리뷰를 다른 에이전트와 세션에 나눠 맡기고 그 왕복을 지휘합니다. 계획이 허용한 파일만 바뀌었는지 기계로 보고, 리뷰 브리프에서 구현자의 결론을 뺍니다.</p>
+      <div class="tags"><span class="tag scope" data-i18n="scope.any">모든 저장소</span><span class="tag" data-i18n="tag.skill">스킬 1</span></div>
+      <span class="more" data-i18n="ui.more">설치와 진행 순서 보기 →</span>
+    </div>
+    <div class="card" data-plugin="ui-contract" tabindex="0" role="button" aria-haspopup="dialog">
+      <h3>ui-contract</h3>
+      <p data-i18n="plugins.uic">디자인 수치를 계약 파일로 고정하고 그 계약대로 구현·검증합니다. 이미지 추측 대신 layout 데이터를 쓰고, 애매한 값은 구현하지 않고 보고합니다.</p>
+      <div class="tags"><span class="tag scope" data-i18n="scope.mobile">모바일 UI</span><span class="tag" data-i18n="tag.skill2">스킬 2</span></div>
+      <span class="more" data-i18n="ui.more">설치와 진행 순서 보기 →</span>
+    </div>
+    <div class="card" data-plugin="ui-polish" tabindex="0" role="button" aria-haspopup="dialog">
+      <h3>ui-polish</h3>
+      <p data-i18n="plugins.uip">AI가 만든 티가 나는 화면을 제품에 맞게 다듬습니다. 값은 화면이 아니라 테마 토큰에서 고치고, 새 화면이 생기면 다듬을지 한 줄로 묻습니다.</p>
+      <div class="tags"><span class="tag scope" data-i18n="scope.mobile">모바일 UI</span><span class="tag" data-i18n="tag.skill">스킬 1</span><span class="tag" data-i18n="tag.hook1">훅 1</span></div>
       <span class="more" data-i18n="ui.more">설치와 진행 순서 보기 →</span>
     </div>
   </div>
@@ -416,12 +434,12 @@ const I18N = {
   en: {
     "nav.install":"Scope","nav.plugins":"Plugins","nav.rules":"What gets blocked","nav.optout":"Opting out",
     "hero.title":"Stop the agent before it slips.",
-    "hero.lede":"Claude Code hooks that block expensive mistakes in Android, Gradle and git work, a Compose-first code review skill, and a Maestro E2E setup guide where Android and iOS share one flow. Each plugin is scoped to one pain.",
+    "hero.lede":"Claude Code hooks that block expensive mistakes in Android, Gradle and git work, a Compose-first code review skill, a Maestro E2E setup guide where Android and iOS share one flow, and workflow plugins that pin design numbers and agent hand-offs to files. Each plugin is scoped to one pain.",
     "hero.step1":"add the marketplace","hero.step2":"install only what you need",
     "hero.req":"Hook plugins need <code>bash</code> and <code>jq</code>, plus <code>git</code> for git-guard. maestro-e2e needs the <code>maestro</code> CLI.",
     "plugins.title":"Plugins",
-    "plugins.sub":"Hooks run in the harness — the model cannot route around them and they cost no context. Skills are read by the model when a task needs them. Some plugins target Android and Gradle, <code>maestro-e2e</code> covers Android and iOS, and workflow tools such as <code>context-pack</code> are platform-agnostic.",
-    "scope.android":"Android · Compose","scope.gradle":"Android · Gradle","scope.any":"Any repo","scope.maestro":"Android · iOS",
+    "plugins.sub":"Hooks run in the harness — the model cannot route around them and they cost no context. Skills are read by the model when a task needs them. Some plugins target Android and Gradle, <code>maestro-e2e</code> covers Android and iOS, <code>ui-contract</code> and <code>ui-polish</code> cover Compose, SwiftUI and Flutter screens, and workflow tools such as <code>context-pack</code> and <code>agent-orchestrator</code> are platform-agnostic.",
+    "scope.android":"Android · Compose","scope.gradle":"Android · Gradle","scope.any":"Any repo","scope.maestro":"Android · iOS","scope.mobile":"Mobile UI",
     "plugins.review":"Compose-first code review. Correctness → regression risk → scope creep → security → missing tests. It explains; it does not edit your code.",
     "plugins.aguard":"Blocks access to signing credentials, wrapper tampering and Gradle cache deletion. Warns on unsigned release builds and risky Manifest changes.",
     "plugins.audit":"Finds the same problems the hooks block, but in a repo where they are <em>already there</em>. Reports locations, never values, and never fixes.",
@@ -429,6 +447,9 @@ const I18N = {
     "plugins.explain":"Turns a code change into one HTML page — background → intuition → code → a five-question quiz. It doesn't judge whether the change is right; it helps the reader understand it.",
     "plugins.context":"Adopt once so the agent prepares five task documents before changes: problem, file boundaries, rules, checks and completion criteria. It reuses existing plans and kits, then implements and verifies against them.",
     "plugins.gguard":"Blocks direct pushes to protected branches, <code>--force</code> pushes, and hard-to-undo commands like <code>reset --hard</code> and <code>clean -fd</code>.",
+    "plugins.orch":"Splits planning, implementation and review across separate agents and sessions, and drives the round trip. A script checks that only the planned files changed, and the implementer's conclusion is kept out of the review brief.",
+    "plugins.uic":"Pins design numbers into a contract file, then implements and verifies against it. It reads layout data instead of guessing from an image, and reports ambiguous values instead of implementing them.",
+    "plugins.uip":"Polishes a screen that looks AI-generated. Values are changed in the theme tokens, not in the screen, and a hook asks in one line when a new screen appears.",
     "tag.skill":"1 skill","tag.skill2":"2 skills","tag.hook1":"1 hook","tag.hook6":"6 hooks","tag.hook3":"3 hooks",
     "install.title":"Turn it on only where you want it",
     "install.sub":"Pick a scope at install time. The default <code>user</code> scope attaches to every project on the machine.",
@@ -753,6 +774,98 @@ const FLOWS = {
         {v:"yes", t:"Yes", d:"You get a private link along with the file. It never publishes publicly."},
         {v:"no", t:"No", d:"You get the path in <code>~/explain-diff/</code> (or <code>EXPLAIN_DIFF_DIR</code>) and a command to open it."}]},
       {k:"end", t:"It doesn't touch your code", d:"Use a review skill to judge a change. This one lets the reader check their own understanding with the quiz."}]}
+  },
+  "agent-orchestrator": {
+    ko: { kind:"스킬 1 · 모든 저장소", sum:"계획과 구현과 리뷰를 서로 다른 상대에게 갈라 맡깁니다. 자기가 쓴 것을 자기가 검사하면 통과시키기 때문입니다.", steps:[
+      {k:"cmd", t:"설치", code:"claude plugin install agent-orchestrator@ahn-cc-kit", d:"필요: <code>bash</code>, <code>git</code>. 넘길 상대(다른 에이전트 CLI)와 결과를 기계가 판정할 수단(테스트·빌드·린트)이 있어야 값이 납니다."},
+      {k:"ask", t:"왕복을 요청합니다", d:"\"코덱스에 넘겨줘\", \"다른 에이전트로 구현해줘\", \"교차 리뷰해줘\" — 또는 <code>/agent-orchestrator:orchestrate</code>"},
+      {k:"branch", t:"파이썬 런타임 <code>orch</code>가 있나?", items:[
+        {v:"pass", t:"예", d:"<code>orch init</code> → <code>run</code> → <code>approve</code> → <code>run</code> → <code>verify</code>. 상태 저장, 역할별 제한 시간, 스냅샷, 범위 검사를 기계가 돌려 순서를 틀릴 자리가 없습니다. <code>orch stats</code>로 어느 역할이 얼마를 쓰는지 봅니다."},
+        {v:"info", t:"아니오", d:"아래 절차를 손으로 따릅니다. 둘은 같은 참조 문서를 읽고 같은 일을 합니다."}]},
+      {k:"step", t:"계획을 씁니다", d:"건드릴 파일과 검증 명령까지 정해진 형식으로 적습니다. 구현자는 대화 맥락 없이 <strong>이 파일만 읽고</strong> 일합니다."},
+      {k:"step", t:"사람이 승인합니다", d:"설계 결정이 남아 있으면 여기서 묻습니다. <strong>승인은 대신 누르지 않습니다</strong> — 자율 모드에서도 이 자리에 섭니다."},
+      {k:"step", t:"스냅샷을 찍고 구현을 넘깁니다", code:"scope-guard.sh snapshot .orchestrate/snapshot.txt", d:"계획 파일 경로를 주고 그것을 읽게 합니다. 커밋·브랜치·푸시는 금지로 적어 넘깁니다."},
+      {k:"branch", t:"계획이 허용한 파일만 바뀌었나?", items:[
+        {v:"pass", t:"예", d:"교차 리뷰로 넘어갑니다."},
+        {v:"block", t:"아니오", d:"<strong>리뷰로 보내지 않고 되돌립니다.</strong> untracked 파일 수정도 내용 해시로 잡습니다. 아무것도 안 바뀌어도 위반입니다."}]},
+      {k:"step", t:"다른 세션에서 교차 리뷰를 받습니다", d:"브리프에서 <strong>구현자의 결론을 뺍니다.</strong> 이 한 줄이 리뷰 품질을 가릅니다. 리뷰어는 읽기 전용이라 검증 명령 출력을 함께 받고, 코드는 고치지 않습니다."},
+      {k:"step", t:"지적을 추려 수정 계획을 씁니다", d:"전부 반영이 기본값이 아닙니다. 빼는 이유를 적습니다. 수정 계획의 「건드릴 파일」은 원 계획과 <strong>합집합</strong>으로 범위에 더해집니다."},
+      {k:"end", t:"직접 검증합니다", d:"테스트·린트를 손으로 돌리고 지적이 실제로 반영됐는지 파일에서 확인합니다. 산출물은 <code>.orchestrate/</code>에 두고 <code>.git/info/exclude</code>에 넣어 <strong>팀 저장소 파일을 하나도 고치지 않습니다.</strong>"}]},
+    en: { kind:"1 skill · Any repo", sum:"Planning, implementation and review go to different parties. Whoever wrote something passes it when they check it themselves.", steps:[
+      {k:"cmd", t:"Install", code:"claude plugin install agent-orchestrator@ahn-cc-kit", d:"Needs <code>bash</code> and <code>git</code>. It pays off when you have someone to hand work to (another agent CLI) and a machine verdict — tests, build, lint."},
+      {k:"ask", t:"Ask for a round trip", d:"\"Hand this to Codex\", \"implement it with another agent\", \"cross-review this\" — or <code>/agent-orchestrator:orchestrate</code>"},
+      {k:"branch", t:"Is the <code>orch</code> Python runtime installed?", items:[
+        {v:"pass", t:"Yes", d:"<code>orch init</code> → <code>run</code> → <code>approve</code> → <code>run</code> → <code>verify</code>. State, per-role timeouts, the snapshot and the scope check are machine-driven, so the order can't go wrong. <code>orch stats</code> shows what each role costs."},
+        {v:"info", t:"No", d:"Follow the steps below by hand. Both read the same reference documents and do the same thing."}]},
+      {k:"step", t:"Write the plan", d:"In a fixed format, down to the files it may touch and the verification commands. The implementer works from <strong>that file alone</strong>, with none of this conversation."},
+      {k:"step", t:"Get human approval", d:"Open design decisions are asked here. <strong>Approval is never clicked for you</strong> — even in autonomous mode it stops at this point."},
+      {k:"step", t:"Snapshot, then hand off the implementation", code:"scope-guard.sh snapshot .orchestrate/snapshot.txt", d:"Give the plan's path and have it read. The hand-off prompt forbids commits, branches and pushes."},
+      {k:"branch", t:"Did only the planned files change?", items:[
+        {v:"pass", t:"Yes", d:"On to the cross-review."},
+        {v:"block", t:"No", d:"<strong>It doesn't go to review; it gets reverted.</strong> Edits to untracked files are caught by content hash. Nothing changed at all is a violation too."}]},
+      {k:"step", t:"Cross-review in a separate session", d:"The brief <strong>omits the implementer's conclusion.</strong> That one line decides the review's quality. The reviewer is read-only, so it receives the verification output, and it never edits code."},
+      {k:"step", t:"Pick which findings to act on", d:"Acting on all of them is not the default — write down why one is left out. The fix plan's own file list is added to the scope as a <strong>union</strong> with the original plan."},
+      {k:"end", t:"Verify it yourself", d:"Run the tests and lint by hand and check in the files that the findings were really addressed. Artifacts live in <code>.orchestrate/</code> and go into <code>.git/info/exclude</code>, so <strong>not one team repository file is touched.</strong>"}]}
+  },
+  "ui-contract": {
+    ko: { kind:"스킬 2 · 모바일 UI", sum:"코드를 쓰기 전에 수치를 먼저 고정합니다. 목표는 pixel perfect가 아니라 계약을 지키는 것입니다.", steps:[
+      {k:"cmd", t:"설치", code:"claude plugin install ui-contract@ahn-cc-kit", d:"필요한 것은 없습니다. Figma·Zeplin MCP가 붙어 있으면 layout 데이터를 직접 읽고, 없으면 사람이 준 값으로 동작합니다."},
+      {k:"ask", t:"수치 추출을 요청합니다", d:"\"이 피그마 화면 구현해줘\", \"디자인 토큰 정리해줘\", \"제플린 보고 작업해줘\" — 또는 <code>/ui-contract:extract</code>"},
+      {k:"branch", t:"무엇을 갖고 있나?", items:[
+        {v:"pass", t:"디자인 MCP", d:"frame 크기, Auto Layout 방향·gap·padding, fixed/hug/fill, 텍스트 스타일, 색 변수, radius, shadow를 직접 읽습니다."},
+        {v:"warn", t:"Dev Mode 복사값·스펙 문서", d:"온 값만 채우고 나머지는 <code>null</code>로 둡니다. <strong>CSS로 복사</strong>하면 한 번에 가장 많이 옵니다."},
+        {v:"block", t:"스크린샷뿐", d:"<strong>계약 파일을 만들지 않습니다.</strong> 추측에 계약의 형식을 입히면 나중에 읽는 사람이 측정값과 구별할 수 없습니다. 디자인 데이터를 요청합니다."}]},
+      {k:"step", t:"계약 파일 넷을 씁니다", code:".ui-contract/<화면이름>/\n├── layout-contract.json\n├── design-tokens.json\n├── component-map.md\n└── ambiguity-report.md", d:"<code>layout-contract.json</code>의 모든 숫자에는 출처가 있어야 합니다. 모르면 <code>null</code>로 두고 <code>unresolved</code>에 적습니다. <strong>이 단계에서는 코드를 쓰지 않습니다.</strong>"},
+      {k:"step", t:"애매한 것은 사람이 답합니다", d:"Figma는 17px인데 토큰에는 16과 18만 있는 것 같은 항목은 반드시 생깁니다. 조용히 가까운 값을 고르면 디자이너 리뷰에서 터집니다."},
+      {k:"ask", t:"계약대로 구현을 요청합니다", d:"\"계약대로 구현해줘\" — 또는 <code>/ui-contract:implement</code>. \"맞는지 봐 달라\"면 <strong>검증만 하고 코드를 고치지 않습니다.</strong>"},
+      {k:"step", t:"계약에 있는 수치만 씁니다", d:"크기·padding·gap·radius는 <code>layout-contract.json</code>의 숫자를 그대로, 폰트·색·shadow는 <code>design-tokens.json</code>이 가리키는 코드 토큰으로. <strong>어느 쪽에도 없는 숫자를 쓰면 위반입니다.</strong> 새 토큰·새 컴포넌트는 만들지 않고 멈춥니다. 답 안 받은 항목은 그 부분을 남겨 둡니다."},
+      {k:"branch", t:"화면을 띄워 봤나?", items:[
+        {v:"pass", t:"예", d:"허용 오차 안에서 통과하는지 봅니다. 스크린샷은 검증용이지 수치의 출처가 아닙니다."},
+        {v:"warn", t:"아니오", d:"환경 문제인지 화면 문제인지 먼저 가릅니다. 기기가 없어 못 본 것은 불통과가 아니라 <strong>미확인</strong>이고, 그 자리의 코드를 고치지 않습니다."}]},
+      {k:"end", t:"확인한 것과 못 한 것을 가려 보고합니다", d:"바뀐 파일, 계약에 없어서 새로 넣은 수치(있으면 전부), 쓴 토큰과 매핑한 컴포넌트, 남은 불일치. 스크린샷 없이 \"디자인과 일치한다\"고 적지 않습니다. <strong>리뷰는 구현한 쪽이 하지 않습니다.</strong>"}]},
+    en: { kind:"2 skills · Mobile UI", sum:"The numbers are pinned before any code is written. The goal is not pixel perfect; it is matching the contract.", steps:[
+      {k:"cmd", t:"Install", code:"claude plugin install ui-contract@ahn-cc-kit", d:"Nothing else needed. With a Figma or Zeplin MCP it reads layout data directly; without one it works from the values you supply."},
+      {k:"ask", t:"Ask for the extraction", d:"\"Build this Figma screen\", \"collect the design tokens\", \"work from Zeplin\" — or <code>/ui-contract:extract</code>"},
+      {k:"branch", t:"What do you have?", items:[
+        {v:"pass", t:"A design MCP", d:"Frame sizes, Auto Layout direction, gap and padding, fixed/hug/fill, text styles, colour variables, radius and shadow are read directly."},
+        {v:"warn", t:"Dev Mode values or a spec", d:"Only what arrived is filled in; the rest stays <code>null</code>. <strong>Copy as CSS</strong> brings the most in one go."},
+        {v:"block", t:"Only a screenshot", d:"<strong>No contract file is written.</strong> Dressing a guess in the contract's format makes it indistinguishable from a measurement later. It asks for the design data."}]},
+      {k:"step", t:"Write the four contract files", code:".ui-contract/<screen>/\n├── layout-contract.json\n├── design-tokens.json\n├── component-map.md\n└── ambiguity-report.md", d:"Every number in <code>layout-contract.json</code> needs a source. Unknown ones stay <code>null</code> and go into <code>unresolved</code>. <strong>No code is written in this step.</strong>"},
+      {k:"step", t:"You answer the ambiguities", d:"17px in Figma when the tokens only have 16 and 18 — this always happens. Quietly picking the nearest value blows up in design review."},
+      {k:"ask", t:"Ask for the implementation", d:"\"Build it from the contract\" — or <code>/ui-contract:implement</code>. Asking \"does this match?\" gets <strong>verification only, with no edits.</strong>"},
+      {k:"step", t:"Only contract numbers are used", d:"Sizes, padding, gap and radius come from <code>layout-contract.json</code> as is; fonts, colours and shadows from the code tokens <code>design-tokens.json</code> points to. <strong>A number in neither is a violation.</strong> It stops rather than inventing a token or a component, and leaves unanswered items unbuilt."},
+      {k:"branch", t:"Did the screen actually render?", items:[
+        {v:"pass", t:"Yes", d:"Checked against the tolerance. The screenshot verifies; it is not the source of the numbers."},
+        {v:"warn", t:"No", d:"First tell an environment problem from a screen problem. Not seeing it for lack of a device is <strong>unverified</strong>, not failed, and that code is left alone."}]},
+      {k:"end", t:"Report what was and wasn't verified", d:"Changed files, every number added that the contract didn't have, the tokens used and components mapped, remaining mismatches. It never writes \"matches the design\" without a screenshot. <strong>Whoever implemented it doesn't review it.</strong>"}]}
+  },
+  "ui-polish": {
+    ko: { kind:"스킬 1 · 훅 1 · 모바일 UI", sum:"만듦새만 고치고 제품은 그대로 둡니다. 진단과 아홉 단계는 unslop이 정본이고, 여기서는 모바일과 한국어 보정을 얹습니다.", steps:[
+      {k:"cmd", t:"설치", code:"claude plugin install ui-polish@ahn-cc-kit", d:"필요한 것은 없습니다. 화면을 띄워 보려면 기기나 시뮬레이터가 있어야 하고, 없으면 건너뛰고 건너뛰었다고 보고합니다. 원본 <code>unslop@heydamir</code>이 설치돼 있으면 그 절차를 따릅니다."},
+      {k:"ask", t:"다듬기를 요청합니다", d:"\"디자인 다듬어줘\", \"AI가 만든 티 나\", \"언슬롭 해줘\" — 또는 <code>/ui-polish:polish</code>. 새 화면 파일이 생기면 훅이 먼저 한 줄로 묻습니다."},
+      {k:"step", t:"화면을 띄워 보고 진단합니다", d:"코드만 읽지 않습니다. 찾은 것마다 한 줄, 위치와 함께 적고 <strong>관찰과 해석을 가릅니다</strong> — \"모서리가 16이다\"는 관찰, \"그래서 목록 행과 입력창이 한 덩어리로 보인다\"는 해석."},
+      {k:"branch", t:"얼마나 바꿀까?", items:[
+        {v:"info", t:"징후가 여러 항목에 걸쳐 많다", d:"전체 절차를 돕니다."},
+        {v:"warn", t:"대체로 정돈돼 있다", d:"다듬기 모드 — 진단에서 찾은 것만 고치고 방향은 기존 브랜드에서 가져옵니다. 루트 지침에 이미 디자인 규칙이 있으면 여기서 시작합니다."},
+        {v:"pass", t:"걸리는 게 없다", d:"<strong>그렇다고 말하고 멈춥니다.</strong> 작은 제안 두셋을 값과 함께 낼 뿐입니다. 좋은 화면을 달라 보이게 바꾸는 것은 개선이 아닙니다."}]},
+      {k:"step", t:"방향 다섯 줄을 쓰고 멈춥니다", d:"Product · Character · World · Moments · Signature. <strong>답을 받기 전에는 코드를 고치지 않습니다.</strong> 방향을 나중에 바꾸면 전부 다시 해야 합니다."},
+      {k:"step", t:"아홉 단계로 고칩니다", d:"간격 → 색 → 아이콘 → 문구 → 글자 → 배치 → 디테일 → 비주얼 → 모션. 한 컴포넌트를 끝내고 넘어가지 않고 <strong>같은 항목을 화면 전체에 적용</strong>합니다. 값은 화면 파일이 아니라 디자인 소스와 테마 토큰에서 고칩니다."},
+      {k:"step", t:"지우기 전에 잃는 정보를 봅니다", d:"상태를 알리는 점과 시선만 끄는 배지는 다릅니다. 포커스 표시를 장식으로 오해해 지우면 키보드로 쓰던 사람이 길을 잃습니다. 색을 줄일 때는 그 색이 전하던 뜻을 먼저 적어 봅니다."},
+      {k:"step", t:"한국어 화면은 값을 다시 봅니다", d:"원본의 값은 영문 기준입니다. 제목 굵기를 700에서 500으로 낮추면 영문에서는 단정해지지만 <strong>한글에서는 위계가 사라질 수 있습니다.</strong> 굵기·줄바꿈·줄 높이·문구 길이, 금액 열의 고정폭 숫자, 조사 처리를 따로 봅니다."},
+      {k:"end", t:"다시 띄워 대조하고 보고합니다", d:"방향, 단계마다 바꾼 것, 확인한 것과 확인 못 한 것. 기능·데이터 흐름·정보 구조는 건드리지 않고, 스크린샷 없이 좋아졌다고 쓰지 않으며, 이번 변경으로 지표가 좋아졌다고 말하지 않습니다."}]},
+    en: { kind:"1 skill · 1 hook · Mobile UI", sum:"It fixes the craft and leaves the product alone. The diagnosis and the nine passes come from unslop; this adds the mobile and Korean corrections.", steps:[
+      {k:"cmd", t:"Install", code:"claude plugin install ui-polish@ahn-cc-kit", d:"Nothing else needed. Seeing the screen needs a device or simulator; without one it skips and says it skipped. If <code>unslop@heydamir</code> is installed, that procedure is followed."},
+      {k:"ask", t:"Ask for a polish", d:"\"Polish this design\", \"this looks AI-generated\", \"unslop it\" — or <code>/ui-polish:polish</code>. When a new screen file appears, the hook asks first, in one line."},
+      {k:"step", t:"Run the screen and diagnose it", d:"Not from the code alone. One line per finding with its location, <strong>separating observation from interpretation</strong> — \"the radius is 16\" is an observation; \"so the row and the input read as one block\" is an interpretation."},
+      {k:"branch", t:"How much should change?", items:[
+        {v:"info", t:"Symptoms across many areas", d:"The full procedure."},
+        {v:"warn", t:"Mostly tidy already", d:"Polish mode — only what the diagnosis found, with the direction taken from the existing brand. Design rules already in the root instructions start here."},
+        {v:"pass", t:"Nothing to fix", d:"<strong>It says so and stops</strong>, offering two or three small suggestions with values. Making a good screen look different is not an improvement."}]},
+      {k:"step", t:"Write five lines of direction, then stop", d:"Product · Character · World · Moments · Signature. <strong>No code changes before you answer.</strong> Changing the direction later means doing all of it again."},
+      {k:"step", t:"Fix in nine passes", d:"Spacing → colour → icons → copy → type → layout → detail → visuals → motion. Not one component at a time: <strong>each pass goes across the whole screen.</strong> Values change in the design source and theme tokens, not in the screen file."},
+      {k:"step", t:"Check what is lost before removing it", d:"A dot that reports status is not a badge that just draws the eye. Mistaking a focus ring for decoration strands anyone using the keyboard. Before cutting a colour, write down what that colour was saying."},
+      {k:"step", t:"Korean screens get their own numbers", d:"The original's values are set for English. Dropping a heading from 700 to 500 reads as restraint in English but <strong>can erase the hierarchy in Korean.</strong> Weight, line breaking, line height, copy length, tabular figures in amount columns and particle handling are checked separately."},
+      {k:"end", t:"Run it again, compare, report", d:"The direction, what each pass changed, what was and wasn't verified. Features, data flow and information architecture are left alone, nothing is called better without a screenshot, and it never claims the change moved a metric."}]}
   }
 };
 
@@ -861,6 +974,60 @@ const WHY = {
       md:[
       "\"When explaining a PR, do this\" in markdown takes context every session, even when nobody asks for an explanation. A skill keeps only its description (~70 tok) loaded, reads the body on request, and reads the HTML format details only while writing.",
       "The page structure and the pre-save checklist live in the skill, so the output has the same shape every time."]}
+  },
+  "agent-orchestrator": {
+    ko: { why:[
+      "자기가 쓴 것을 자기가 검사하면 통과시킵니다. 테스트가 통과했다는 사실은 \"그 테스트가 옳은 것을 검사했다\"를 뜻하지 않습니다.",
+      "실제로 구현자가 \"가설이 확정됐다\"고 보고하고 테스트도 통과했지만, 그 결론을 숨긴 채 받은 리뷰어가 라이브러리 소스를 열어 <strong>테스트가 통과하는 진짜 이유</strong>와 결론을 넓게 읽으면 틀리는 네 지점을 찾아냈습니다.",
+      "범위가 종료 코드로 판정됩니다. 겸사겸사 고친 것이 리뷰까지 흘러가지 않습니다."],
+      md:[
+      "md에 \"구현자와 리뷰어를 나눠라\"라고 적어도 한 세션 안에서는 결국 같은 맥락을 봅니다. 이 절차는 산출물을 파일로 넘겨 맥락 자체를 끊습니다.",
+      "<code>scope-guard.sh</code>는 스킬 없이도 씁니다. 계획의 「건드릴 파일」을 허용 목록으로 읽고 벗어나면 종료 코드 1입니다.",
+      "산출물은 <code>.orchestrate/</code>에 두고 <code>.git/info/exclude</code>에 넣습니다. 그 파일 자체가 커밋되지 않으므로 팀 설정을 건드리지 않습니다."]},
+    en: { why:[
+      "Whoever wrote something passes it when they check it themselves. A passing test does not mean the test checked the right thing.",
+      "In a real run the implementer reported a \"confirmed hypothesis\" and the tests passed, yet a reviewer handed a brief without that conclusion opened the library source and found <strong>the real reason the tests pass</strong> — and four places where the conclusion is wrong if read broadly.",
+      "Scope is decided by an exit code, so a drive-by fix never reaches the review."],
+      md:[
+      "\"Separate the implementer and the reviewer\" in markdown still leaves one session looking at one context. This procedure hands work over as files and cuts the context itself.",
+      "<code>scope-guard.sh</code> works without the skill: it reads the plan's file list as an allowlist and exits 1 on anything outside it.",
+      "Artifacts live in <code>.orchestrate/</code> and are listed in <code>.git/info/exclude</code>, which is itself never committed, so no team setting is touched."]}
+  },
+  "ui-contract": {
+    ko: { why:[
+      "이미지 한 장으로는 padding이 16인지 20인지, line-height가 22인지 24인지 알 수 없습니다. AI가 UI를 못 짜서가 아니라 <strong>입력에 수치가 없었기 때문</strong>입니다.",
+      "수치가 틀리면 그 위에 올린 구현은 계속 흔들립니다. 그래서 코드를 쓰기 전에 수치를 먼저 고정합니다.",
+      "스크린샷뿐일 때는 계약 파일을 만들지 않습니다. 추측에 계약의 형식을 입히면 나중에 읽는 사람이 그것이 측정값인지 구별할 수 없습니다."],
+      md:[
+      "md에 \"디자인대로 만들어라\"라고 적어도 대조할 기준이 없습니다. 계약 파일은 숫자라서 구현이 맞는지 판정할 수 있고, 어느 쪽에도 없는 숫자를 쓰면 위반으로 잡힙니다.",
+      "계약 파일은 프로젝트에 화면마다 남습니다. 플러그인 업데이트가 덮어쓰지 않고, 디자이너·구현자·리뷰어가 같은 파일을 봅니다.",
+      "작업 범위와 완료 보고 형식은 <code>context-pack</code>, 세션을 갈라 돌리는 왕복은 <code>agent-orchestrator</code>가 정본입니다. 여기서 같은 절차를 다시 만들지 않습니다."]},
+    en: { why:[
+      "An image cannot tell you whether the padding is 16 or 20, or the line height 22 or 24. The model isn't bad at UI — <strong>the input had no numbers in it.</strong>",
+      "Wrong numbers keep the implementation on top of them wobbling, so the numbers are pinned before any code.",
+      "With only a screenshot, no contract is written: a guess in the contract's format is indistinguishable from a measurement to whoever reads it later."],
+      md:[
+      "\"Match the design\" in markdown leaves nothing to compare against. A contract is numbers, so an implementation can be judged, and a number from neither file is caught as a violation.",
+      "Contract files stay in the project, one set per screen. Plugin updates don't overwrite them, and designer, implementer and reviewer read the same files.",
+      "Task scope and the completion report belong to <code>context-pack</code>; splitting sessions belongs to <code>agent-orchestrator</code>. This plugin doesn't rebuild either."]}
+  },
+  "ui-polish": {
+    ko: { why:[
+      "AI가 만든 화면은 같은 방식으로 틀립니다. 모든 면이 빛나고, 라벨마다 이모지가 붙고, 여백은 그때그때 다르고, 제품 이름을 바꿔도 그대로 어울립니다.",
+      "원본 unslop의 값은 영문·웹 기준입니다. 한글은 획이 많아 같은 굵기에서 더 빽빽해 보이고, 글꼴이 그 굵기를 아예 갖고 있지 않을 수도 있습니다.",
+      "이미 쓰이는 화면에서는 변화 자체가 비용입니다. 걸리는 게 없으면 <strong>그렇다고 말하고 멈춥니다.</strong>"],
+      md:[
+      "md 규칙은 다듬지 않는 세션에서도 매번 컨텍스트를 씁니다. 스킬은 다듬을 때만 본문을 읽고, 모바일·한국어·디자인 소스 상세는 필요한 절만 읽습니다.",
+      "훅은 <strong>새로 생긴</strong> 화면 파일만 보고 한 줄로 묻습니다. 막지도 고치지도 않습니다 — 기존 화면을 한 줄 고칠 때마다 알림이 뜨면 정작 필요할 때도 안 읽히기 때문입니다. 끄려면 <code>UI_POLISH_DISABLE_SCREEN_NOTICE=1</code>.",
+      "원본을 복사해 고치지 않고 보정만 얹습니다. 진단 목록과 방향 다섯 줄, 아홉 단계의 순서는 <a href=\"https://github.com/heydamir/unslop\">unslop</a>(CC BY 4.0)이 정본입니다."]},
+    en: { why:[
+      "AI-generated screens go wrong the same way: every surface glows, every label gets an emoji, spacing differs each time, and swapping the product name changes nothing.",
+      "unslop's values are set for English on the web. Korean has more strokes, so the same weight reads denser — and the font may not even ship that weight.",
+      "On a screen people already use, change itself is a cost. With nothing to fix it <strong>says so and stops.</strong>"],
+      md:[
+      "A markdown rule costs context in every session, including the ones where nobody is polishing. The skill reads its body only while polishing, and the mobile, Korean and design-source details only section by section.",
+      "The hook looks only at <strong>newly created</strong> screen files and asks in one line. It never blocks or edits — a notice on every one-line change to an existing screen stops being read when it matters. Turn it off with <code>UI_POLISH_DISABLE_SCREEN_NOTICE=1</code>.",
+      "Nothing is forked from the original; corrections are layered on top. The diagnosis list, the five direction lines and the order of the nine passes belong to <a href=\"https://github.com/heydamir/unslop\">unslop</a> (CC BY 4.0)."]}
   }
 };
 
@@ -890,6 +1057,15 @@ const TEAM = {
   "explain-diff": {
     ko:{t:"팀에서 쓸 때", d:"각자 설치하면 됩니다. 페이지는 저장소 밖에 저장돼 커밋에 섞이지 않습니다. 큰 PR을 처음 보는 팀원에게 건네기 좋습니다."},
     en:{t:"Using it as a team", d:"Everyone installs it for themselves. Pages are saved outside the repo, so nothing lands in a commit. Handy to pass to a teammate who is new to a large PR."}},
+  "agent-orchestrator": {
+    ko:{t:"팀에서 쓸 때", d:"각자 설치하면 됩니다. 산출물은 <code>.orchestrate/</code>에 남고 <code>.git/info/exclude</code>로 빠지므로 팀 저장소 파일이나 설정을 건드리지 않습니다. <strong>한 작업의 왕복은 한 사람이 끝까지 지휘합니다.</strong> 중간에 다른 세션이 끼면 계획과 실제 범위가 갈라집니다. 넘기는 쪽이 커밋·푸시를 하지 않으므로, 결과를 브랜치에 올리는 것도 지휘한 사람이 합니다."},
+    en:{t:"Using it as a team", d:"Everyone installs it for themselves. Artifacts stay in <code>.orchestrate/</code> and are excluded through <code>.git/info/exclude</code>, so no team file or setting is touched. <strong>One person drives a task's round trip from start to finish</strong> — another session joining halfway splits the plan from the real scope. Since the agents never commit or push, putting the result on a branch is also the driver's job."}},
+  "ui-contract": {
+    ko:{t:"팀에서 쓸 때", d:"각자 설치하면 됩니다. <strong>계약 파일은 저장소에 커밋해</strong> 디자이너·구현자·리뷰어가 같은 수치를 봅니다. 한 화면의 계약은 한 사람이 뽑고, <code>ambiguity-report.md</code>의 답은 디자이너에게 받아 그 파일에 적습니다 — 채팅에만 남기면 다음 사람이 다시 묻게 됩니다."},
+    en:{t:"Using it as a team", d:"Everyone installs it for themselves. <strong>Commit the contract files</strong> so designer, implementer and reviewer read the same numbers. One person extracts a screen's contract, and answers to <code>ambiguity-report.md</code> come from the designer and go back into that file — left in chat, the next person asks again."}},
+  "ui-polish": {
+    ko:{t:"팀에서 쓸 때", d:PROJ_KO + " 알림만 하는 훅이라 <code>--scope local</code>로 각자 넣어도 됩니다. 공통 컴포넌트나 테마 토큰을 바꾸면 그것을 쓰는 다른 화면도 함께 바뀌므로, 바뀌는 화면을 PR에 적어 둡니다."},
+    en:{t:"Using it as a team", d:PROJ_EN + " The hook only notifies, so installing it per person with <code>--scope local</code> is fine too. Changing a shared component or a theme token changes every screen that uses it, so list those screens in the PR."}},
 };
 
 const fd = document.getElementById("fd");
