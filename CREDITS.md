@@ -77,6 +77,22 @@ SwiftUI 의 `monospacedDigit()`, Flutter 의 `FontFeature.tabularFigures()`.
 한국어 보정의 판단 기준은 작성자가 관리하는 프로젝트에서 겪은 것을 일반화했으며,
 각 프로젝트의 클래스명·모듈명·실데이터는 넣지 않았습니다.
 
+## docs/ 문서 사이트
+
+`docs/index.html` 의 디자인은 위와 같은 **[unslop](https://github.com/heydamir/unslop)**
+(Damir Sokolovsky, **[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)**) 의 절차를 따라
+다시 만들었습니다. 진단 → 방향 다섯 줄 → 아홉 단계(간격·색·아이콘·문구·글자·배치·디테일·비주얼·모션)
+→ 검수의 순서와, 토큰 표의 시작값(중립 램프, 타입 스케일, 반경, 모션 곡선)이 거기서 왔습니다.
+
+페이지에 원본의 문장이나 코드를 옮기지는 않았습니다. 색·글꼴·배치·문구는 이 저장소의 제품에서
+끌어낸 것이고, 히어로의 터미널 출력은 `plugins/git-guard/hooks/protected-branch-guard.sh` 가
+실제로 내보내는 문구입니다.
+
+본문 글꼴은 **[Pretendard](https://github.com/orioncactus/pretendard)** (길형진,
+**[SIL Open Font License 1.1](https://github.com/orioncactus/pretendard/blob/main/LICENSE)**),
+고정폭은 **[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono)** (SIL OFL 1.1) 입니다.
+아이콘은 **[lucide](https://github.com/lucide-icons/lucide)** (ISC) 의 글리프를 그대로 인라인했습니다.
+
 ## android-review
 
 `android` CLI 사용법은 설치된 CLI의 `android skills --help`, `android skills add --help`,

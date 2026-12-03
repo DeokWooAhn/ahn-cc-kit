@@ -7,369 +7,409 @@
 <meta name="description" content="Android/Compose 코드 리뷰 기준, Gradle·서명·git 사고를 막는 Claude Code 훅, Android·iOS 공통 Maestro E2E 도입 절차 모음.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <style>
+/* 바탕은 ink 계열 한 벌. 색은 차단·경고·통과 셋만 뜻을 가지고, 그 밖의 면은 전부 중립입니다. */
 :root{
-  color-scheme: light;
-  --paper:#faf8f5;
-  --card:rgba(255,255,255,.72);
-  --card-hi:rgba(255,255,255,.96);
-  --code:#f4f1ea;
-  --ink:#20242b;
-  --muted:#5d6068;
-  --line:rgba(32,36,44,.09);
-  --clay:#b8552e;
-  --indigo:#25456f;
-  --block:#c2403a;
-  --warn:#9c6f15;
-  --pass:#2f7355;
-  --glow:0 10px 34px -14px rgba(184,85,46,.28), 0 1px 2px rgba(32,36,44,.05);
-  --glow-hi:0 18px 44px -16px rgba(184,85,46,.34), 0 1px 2px rgba(32,36,44,.06);
+  color-scheme:light dark;
+  --bg:#f5f7fa; --surface:#fff; --raised:#eceff4;
+  --ink:#111827; --ink2:#4b5565; --ink3:#616b7d;
+  --line:rgba(17,24,39,.09); --line2:rgba(17,24,39,.16);
+  --accent:#dc2626; --accent-ink:#fff; --accent-soft:rgba(220,38,38,.08);
+  --block:#dc2626; --warn:#b45309; --pass:#166534;
+  --block-bg:rgba(220,38,38,.08); --warn-bg:rgba(180,83,9,.09); --pass-bg:rgba(22,101,52,.09);
+  --term:#0b0d14;
+  --shadow:0 1px 2px rgba(0,0,0,.05);
+  --shadow-lg:0 8px 24px rgba(0,0,0,.06);
+  --ease:cubic-bezier(.22,1,.36,1);
+  --w:1040px;
 }
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0b0d14; --surface:#11141c; --raised:#1a1e28;
+  --ink:#eef0f5; --ink2:#a3a9b8; --ink3:#868ea3;
+  --line:rgba(238,240,245,.09); --line2:rgba(238,240,245,.16);
+  --accent:#e5484d; --accent-ink:#0b0d14; --accent-soft:rgba(229,72,77,.13);
+  --block:#e5484d; --warn:#f0b429; --pass:#4cc38a;
+  --block-bg:rgba(229,72,77,.13); --warn-bg:rgba(240,180,41,.13); --pass-bg:rgba(76,195,138,.13);
+  --term:#07080d;
+  --shadow:0 1px 2px rgba(0,0,0,.3);
+  --shadow-lg:0 8px 24px rgba(0,0,0,.36);
+}}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:84px}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{
-  margin:0;background:var(--paper);color:var(--ink);
-  font:400 16px/1.72 Inter,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Segoe UI",sans-serif;
-  -webkit-font-smoothing:antialiased;position:relative;overflow-x:hidden;
+  margin:0;background:var(--bg);color:var(--ink);
+  font:400 15px/1.7 Pretendard Variable,Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;word-break:keep-all;
 }
-/* 배경에 아주 옅은 색을 깔아 흰 화면의 밋밋함을 없앱니다. */
-body::before{
-  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:
-    radial-gradient(circle at 50% -5%, rgba(184,85,46,.045) 0%, transparent 55%),
-    radial-gradient(circle at 100% 85%, rgba(37,69,111,.035) 0%, transparent 48%),
-    radial-gradient(circle at 0% 45%, rgba(190,150,70,.03) 0%, transparent 42%);
-}
-code,kbd,pre{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
-a{color:var(--clay)}
-.wrap{max-width:920px;margin:0 auto;padding:0 24px}
+code,kbd,pre,.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+a{color:var(--accent)}
+::selection{background:var(--accent-soft);color:var(--ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.wrap{max-width:var(--w);margin:0 auto;padding:0 24px}
 
-header{position:sticky;top:0;z-index:20;background:rgba(250,248,245,.82);
-  backdrop-filter:saturate(180%) blur(14px);border-bottom:1px solid var(--line)}
-header .wrap{display:flex;align-items:center;gap:16px;height:64px}
-.brand{font-weight:800;font-size:17px;letter-spacing:-.02em;margin-right:auto;text-decoration:none;
-  background:linear-gradient(135deg,var(--clay) 0%,var(--indigo) 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent}
-nav{display:flex;gap:20px;font-size:14px}
-nav a{color:var(--muted);text-decoration:none;transition:color .18s}
-nav a:hover{color:var(--ink)}
-nav a.on{color:var(--ink);font-weight:600}
-nav a.on::after{content:"";display:block;height:2px;margin-top:3px;border-radius:2px;
-  background:linear-gradient(90deg,var(--clay),var(--indigo))}
-.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;
-  padding:6px 12px;font:600 13px Inter,sans-serif;cursor:pointer;text-decoration:none;
-  transition:border-color .18s,box-shadow .18s,transform .18s}
-.btn:hover{border-color:rgba(184,85,46,.4);box-shadow:var(--glow);transform:translateY(-1px)}
-@media(max-width:820px){nav{display:none}}
+/* ── 머리 ─────────────────────────────────────────── */
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:16px;height:56px}
+.brand{font:500 17px/1 Pretendard Variable,Pretendard,sans-serif;color:var(--ink);
+  text-decoration:none;margin-right:auto;display:flex;align-items:center;gap:8px}
+.brand::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--accent)}
+nav{display:flex;gap:4px}
+nav a{color:var(--ink2);text-decoration:none;font-size:14px;height:32px;padding:0 12px;border-radius:8px;
+  display:inline-flex;align-items:center;
+  transition:color .15s var(--ease),background-color .15s var(--ease)}
+nav a:hover{color:var(--ink);background:var(--raised)}
+nav a.on{color:var(--ink);background:var(--raised)}
+.btn{border:1px solid var(--line2);background:var(--surface);color:var(--ink);border-radius:8px;
+  height:32px;padding:0 12px;font:500 13px Pretendard Variable,Pretendard,sans-serif;cursor:pointer;
+  text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+  transition:background-color .15s var(--ease),border-color .15s var(--ease)}
+.btn:hover{background:var(--raised);border-color:var(--line2)}
+.btn:active{transform:scale(.98)}
+.menu{display:none;position:relative}
+.menu > summary{list-style:none;cursor:pointer;width:32px;height:32px;border:1px solid var(--line2);
+  border-radius:8px;display:grid;place-items:center;color:var(--ink2);background:var(--surface)}
+.menu > summary::-webkit-details-marker{display:none}
+.menu[open] > summary{background:var(--raised);color:var(--ink)}
+.menu-panel{position:absolute;right:0;top:40px;background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;box-shadow:var(--shadow-lg);padding:8px;min-width:188px;display:grid;gap:2px}
+.menu-panel a{display:block;padding:8px 12px;border-radius:8px;color:var(--ink2);
+  text-decoration:none;font-size:14px}
+.menu-panel a:hover{background:var(--raised);color:var(--ink)}
+@media(max-width:860px){nav{display:none}.menu{display:block}}
 
-section{padding:80px 0;position:relative}
+/* ── 글 ───────────────────────────────────────────── */
+section{padding:96px 0;position:relative}
+@media(max-width:720px){section{padding:56px 0}}
 section + section::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);
-  width:min(920px,calc(100% - 48px));height:1px;background:var(--line)}
-h1{font-size:clamp(34px,5.2vw,52px);line-height:1.12;letter-spacing:-.03em;margin:0 0 18px;
-  background:linear-gradient(135deg,var(--ink) 35%,#5d6068 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent}
-h2{font-size:clamp(23px,3vw,32px);letter-spacing:-.025em;margin:0 0 10px}
-.eyebrow{font:700 12px Inter,sans-serif;letter-spacing:.11em;text-transform:uppercase;
-  color:var(--clay);margin:0 0 12px}
-.lede{color:var(--muted);font-size:clamp(16px,1.2vw,18.5px);margin:0 0 30px;max-width:60ch}
-.sub{color:var(--muted);margin:0 0 26px;max-width:66ch}
+  width:min(var(--w),calc(100% - 48px));height:1px;background:var(--line)}
+h1{font-size:clamp(36px,5vw,60px);line-height:1.06;letter-spacing:-.01em;font-weight:600;margin:0 0 20px}
+h2{font-size:clamp(24px,2.6vw,30px);line-height:1.25;letter-spacing:-.005em;font-weight:500;margin:0 0 12px}
+h3{font-weight:500}
+.eyebrow{font:500 13px Pretendard Variable,Pretendard,sans-serif;color:var(--accent);margin:0 0 8px}
+.lede{color:var(--ink2);font-size:18px;line-height:1.6;margin:0 0 28px;max-width:34rem}
+.sub{color:var(--ink2);margin:0 0 24px;max-width:62ch;font-size:15px}
+.note{border:1px solid var(--line);border-left:2px solid var(--accent);background:var(--surface);
+  border-radius:12px;padding:16px 20px;color:var(--ink2);font-size:14.5px}
+.note strong{color:var(--ink);font-weight:500;display:block;margin-bottom:4px}
 
-pre{background:var(--code);border:1px solid var(--line);border-radius:12px;
-  padding:16px 18px;overflow-x:auto;font-size:13.5px;margin:0 0 14px;line-height:1.75}
-pre .c{color:#8a8578}
-p code,td code,li code{background:var(--code);border:1px solid var(--line);border-radius:6px;
-  padding:1.5px 6px;font-size:.86em}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:12px;
+  padding:16px 20px;font-size:13px;margin:0 0 12px;line-height:1.8;color:var(--ink);
+  white-space:pre-wrap;overflow-wrap:anywhere}
+pre,.cmd,code{word-break:normal}
+pre .c{color:var(--ink3)}
+p code,td code,li code,summary code{background:var(--raised);border-radius:4px;
+  padding:2px 6px;font-size:.88em;color:var(--ink)}
 
-/* 히어로 흐름도 — 훅이 어디에 끼어드는지 한눈에 보여 줍니다. */
-.flow{margin:34px 0 0;padding:26px 22px;background:var(--card);border:1px solid var(--line);
-  border-radius:18px;box-shadow:var(--glow);backdrop-filter:blur(6px)}
-.flow svg{width:100%;height:auto;display:block;max-width:660px;margin:0 auto}
+/* ── 히어로 ───────────────────────────────────────── */
+.hero{display:grid;gap:48px;align-items:center}
+@media(min-width:900px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,440px)}}
+.hero-req{color:var(--ink3);font-size:13.5px;margin:12px 0 0;max-width:34rem}
 
-.cards{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(255px,1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;
-  box-shadow:var(--glow);backdrop-filter:blur(6px);transition:transform .22s,box-shadow .22s,background .22s}
-.card:hover{transform:translateY(-3px);box-shadow:var(--glow-hi);background:var(--card-hi)}
-.card h3{margin:0 0 8px;font-size:15.5px;font-family:"JetBrains Mono",monospace;color:var(--clay)}
-.card p{margin:0 0 14px;font-size:14.5px;color:var(--muted);line-height:1.68}
-.tag.scope{border-color:rgba(184,85,46,.35);color:var(--clay);background:rgba(184,85,46,.06)}
-.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:99px;
-  border:1px solid var(--line);color:var(--muted);margin:0 6px 0 0;background:rgba(255,255,255,.6)}
+/* 셸 한 칸. 사이트에서 색과 재질이 들어가는 유일한 자리입니다. */
+.shell{background:var(--term);border:1px solid rgba(238,240,245,.1);border-radius:14px;
+  overflow:hidden;box-shadow:var(--shadow-lg)}
+.shell-bar{display:flex;align-items:center;gap:8px;height:36px;padding:0 16px;
+  border-bottom:1px solid rgba(238,240,245,.08);color:#7a8296;font-size:12px}
+.shell-bar i{width:8px;height:8px;border-radius:50%;background:#2a3040;display:block}
+.shell-body{margin:0;background:none;border:0;border-radius:0;padding:20px 16px;
+  font-size:12.5px;line-height:1.85;color:#eef0f5;white-space:pre;overflow-x:auto}
+.shell-body .p{color:#4cc38a}
+.shell-body .d{color:#7a8296}
+.shell-body .m{color:#eef0f5}
+.shell-body .x{color:#e5484d}
+.shell-cap{color:var(--ink3);font-size:12.5px;margin:10px 0 0;text-align:right}
 
-table{width:100%;border-collapse:collapse;font-size:14.5px;margin:0 0 14px}
-th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+/* 흐름도는 조용한 설명입니다. 면을 채우지 않고 선으로만 그립니다. */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.flow{margin:56px 0 0;padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--surface);
+  display:grid;gap:12px;align-items:center;justify-items:stretch}
+@media(min-width:760px){.flow{grid-template-columns:1fr auto 1fr auto 1.2fr;gap:16px;padding:28px 24px}}
+.fl-step{border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center}
+.fl-step b{display:block;font-weight:500;font-size:14.5px}
+.fl-step span{display:block;color:var(--ink3);font-size:13px;margin-top:2px}
+.fl-arr{display:grid;place-items:center;color:var(--ink3);transform:rotate(90deg)}
+@media(min-width:760px){.fl-arr{transform:none}}
+.fl-out{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fl-out li{border-left:2px solid var(--line2);padding:4px 0 4px 16px}
+.fl-out b{font-weight:500;font-size:14px;margin-right:8px}
+.fl-out span{color:var(--ink3);font-size:13px}
+.fl-block{border-left-color:var(--block)} .fl-block b{color:var(--block)}
+.fl-warn{border-left-color:var(--warn)} .fl-warn b{color:var(--warn)}
+.fl-pass{border-left-color:var(--pass)} .fl-pass b{color:var(--pass)}
+
+/* ── 카드 ─────────────────────────────────────────── */
+.cards{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:720px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;
+  display:flex;flex-direction:column;cursor:pointer;text-align:left;font:inherit;color:inherit;
+  transition:background-color .15s var(--ease),border-color .15s var(--ease)}
+.card:hover{background:var(--raised);border-color:var(--line2)}
+.card h3{margin:0 0 8px;font-size:14.5px;font-family:"JetBrains Mono",monospace;font-weight:500;color:var(--ink)}
+.card p{margin:0 0 20px;font-size:14px;color:var(--ink2);line-height:1.68}
+.card-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;
+  gap:12px;flex-wrap:wrap}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font:400 12px/1 "JetBrains Mono",monospace;color:var(--ink3);padding:6px 8px;
+  border-radius:6px;background:var(--raised)}
+.tag.scope{color:var(--ink2)}
+.more{font-size:13px;color:var(--accent);white-space:nowrap}
+
+/* ── 표 ───────────────────────────────────────────── */
+table{width:100%;border-collapse:collapse;font-size:14px;margin:0}
+th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--ink3);font-weight:400}
 tr:last-child td{border-bottom:0}
-.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);
-  box-shadow:var(--glow)}
-.scroll > table{min-width:460px;margin:0}
-.hook .scroll{border:0;border-radius:0;background:transparent;box-shadow:none}
-.hook .scroll > table{min-width:0}
+.panel{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.scroll{overflow-x:auto}
+.scroll > table{min-width:440px}
 
-.filters{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 22px}
-.chip{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:99px;
-  padding:7px 16px;font:600 13px Inter,sans-serif;cursor:pointer;transition:all .18s}
-.chip[aria-pressed=true]{border-color:rgba(184,85,46,.45);color:var(--ink);
-  background:var(--card-hi);box-shadow:var(--glow)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 20px}
+.chip{border:1px solid var(--line2);background:var(--surface);color:var(--ink2);border-radius:8px;
+  height:32px;padding:0 16px;font:400 13px Pretendard Variable,Pretendard,sans-serif;cursor:pointer;
+  transition:background-color .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease)}
+.chip[aria-pressed=true]{background:var(--raised);color:var(--ink);border-color:var(--line2)}
+.chip[aria-pressed=false]{color:var(--ink3);opacity:.7}
 
-.hook{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:0 0 16px;
-  overflow:hidden;box-shadow:var(--glow);backdrop-filter:blur(6px)}
-.hook > summary{cursor:pointer;padding:17px 22px;font-weight:700;display:flex;align-items:center;gap:11px;
-  font-family:"JetBrains Mono",monospace;font-size:14px;list-style:none}
+.hook{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:0 0 12px;overflow:hidden}
+.hook > summary{cursor:pointer;padding:16px 20px;display:flex;align-items:center;gap:10px;
+  font-family:"JetBrains Mono",monospace;font-size:13.5px;font-weight:500;list-style:none;color:var(--ink)}
 .hook > summary::-webkit-details-marker{display:none}
-.hook > summary::before{content:"▸";color:var(--clay);font-family:Inter,sans-serif;transition:transform .2s}
-.hook[open] > summary::before{content:"▾"}
-.hook .plug{margin-left:auto;font:600 11.5px Inter,sans-serif;color:var(--muted)}
-.hook td:first-child{width:80px}
-.v{font:700 11.5px Inter,sans-serif;padding:3px 9px;border-radius:6px;white-space:nowrap}
-.v-block{color:var(--block);background:rgba(194,64,58,.1)}
-.v-warn{color:var(--warn);background:rgba(156,111,21,.12)}
-.v-pass{color:var(--pass);background:rgba(47,115,85,.1)}
-.cmd{font-family:"JetBrains Mono",monospace;font-size:13px;word-break:break-word}
-.ctx{display:block;color:var(--muted);font-size:12px;margin-top:4px;font-family:Inter,sans-serif}
-
-.term{background:#2b2721;border-radius:14px;padding:18px 20px;overflow-x:auto;
-  box-shadow:var(--glow);margin:0 0 6px}
-.term pre{background:none;border:0;padding:0;margin:0;color:#ded8cd;font-size:12.5px;line-height:1.85}
-.term .s-high{color:#f0938a;font-weight:700}
-.term .s-med{color:#e0b860;font-weight:700}
-.term .s-dim{color:#8d8579}
-.term .s-ok{color:#7fc7a0;font-weight:700}
-.note{border-left:3px solid var(--clay);background:var(--card);border-radius:0 14px 14px 0;
-  padding:18px 22px;margin:24px 0;font-size:14.5px;box-shadow:var(--glow)}
-.note strong{color:var(--clay)}
-footer{padding:44px 0 64px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
-footer a{color:var(--muted)}
-[hidden]{display:none!important}
-
-/* 카드를 누르면 그 플러그인의 설치·호출·진행 순서를 순서도로 보여 줍니다. */
-.card[data-plugin]{cursor:pointer;display:flex;flex-direction:column}
-.card[data-plugin]:focus-visible{outline:2px solid var(--clay);outline-offset:3px}
-.card .tags{margin-top:auto}
-.card .more{display:inline-block;margin-top:14px;font:600 13px Inter,sans-serif;color:var(--clay)}
-.card[data-plugin]:hover .more{text-decoration:underline}
-html:has(dialog[open]){overflow:hidden}
-.fd{width:min(760px,calc(100% - 32px));max-height:calc(100dvh - 48px);padding:0;border:1px solid var(--line);
-  border-radius:18px;background:var(--paper);color:var(--ink);box-shadow:0 30px 80px -30px rgba(32,36,44,.45)}
-.fd::backdrop{background:rgba(32,36,44,.4);backdrop-filter:blur(3px)}
-.fd[open]{display:flex;flex-direction:column}
-.fd-head{display:flex;align-items:flex-start;gap:16px;padding:20px 24px 16px;border-bottom:1px solid var(--line);
-  background:rgba(250,248,245,.94)}
-.fd-head .eyebrow{margin:0 0 4px}
-.fd-head h3{margin:0;font:700 19px "JetBrains Mono",monospace;color:var(--clay)}
-.fd-x{margin-left:auto;padding:6px 11px;font-size:15px;line-height:1}
-.fd-body{padding:20px 24px 26px;overflow-y:auto}
-.fd-body > .sub{margin:0 0 22px}
-.fd-src{margin:22px 0 0;font-size:13.5px}
-.fd-why{display:grid;gap:12px;grid-template-columns:1fr 1fr;margin:0 0 26px}
-.fd-why section{padding:0;background:var(--card-hi);border:1px solid var(--line);border-radius:13px;padding:14px 16px}
-.fd-why section + section::before{display:none}
-.fd-why h4,.fd-h{margin:0 0 8px;font:700 12px Inter,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--clay)}
-.fd-why ul{margin:0;padding-left:18px}
-.fd-why li{font-size:13.6px;color:var(--muted);line-height:1.62;margin:0 0 6px}
-.fd-why li:last-child{margin-bottom:0}
-.fd-h{margin:0 0 12px}
-.fc{list-style:none;margin:0;padding:0}
-.fc > li{position:relative;margin:0 0 26px}
-.fc > li:last-child{margin-bottom:0}
-.fc > li:not(:last-child)::after{content:"";position:absolute;left:22px;bottom:-22px;width:0;height:18px;
-  border-left:1.5px solid #b6b1a6}
-.fc > li:not(:last-child)::before{content:"";position:absolute;left:18px;bottom:-24px;border:4.5px solid transparent;
-  border-top:6px solid #b6b1a6;border-bottom:0}
-.fc .n{background:var(--card-hi);border:1px solid var(--line);border-left:3px solid #b6b1a6;border-radius:12px;
-  padding:13px 16px;box-shadow:0 1px 2px rgba(32,36,44,.04)}
-.fc .n b{display:block;font-size:14.5px;margin:0 0 2px}
-.fc .n p{margin:0;font-size:13.8px;color:var(--muted);line-height:1.65}
-.fc .n pre{margin:10px 0 0;font-size:12.5px;padding:10px 12px;white-space:pre-wrap;word-break:break-word}
-.fc .k-cmd .n{border-left-color:var(--clay)}
-.fc .k-ask .n{border-left-color:var(--indigo);background:rgba(37,69,111,.05)}
-.fc .k-end .n{border-left-color:var(--clay);background:rgba(184,85,46,.05)}
-.fc .k-team .n{border:1px solid rgba(37,69,111,.28);border-left:3px solid var(--indigo);background:rgba(37,69,111,.06)}
-.fc .k-team .n b{color:var(--indigo)}
-.fc .k-team .n b::before{content:"👥 "}
-.fc .k-phase{margin-bottom:12px}
-.fc .k-phase::before,.fc .k-phase::after{display:none}
-.fc .k-phase span{display:inline-block;font:700 11.5px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;
-  color:#fff;background:linear-gradient(135deg,var(--clay),var(--indigo));border-radius:99px;padding:4px 12px}
-.fc .q{font:700 13.5px Inter,sans-serif;margin:0 0 9px;display:flex;align-items:center;gap:8px}
-.fc .q::before{content:"◆";color:var(--indigo);font-size:11px}
-.fc .opts{display:grid;gap:10px;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}
-.fc .o{border:1px solid var(--line);border-radius:11px;padding:11px 14px;background:var(--card-hi)}
-.fc .o b{display:block;font-size:13.5px;margin:0 0 2px}
-.fc .o p{margin:0;font-size:13px;color:var(--muted);line-height:1.6}
-.fc .o-block{border-color:rgba(194,64,58,.3);background:rgba(194,64,58,.05)} .fc .o-block b{color:var(--block)}
-.fc .o-warn{border-color:rgba(156,111,21,.3);background:rgba(156,111,21,.06)} .fc .o-warn b{color:var(--warn)}
-.fc .o-pass{border-color:rgba(47,115,85,.28);background:rgba(47,115,85,.05)} .fc .o-pass b{color:var(--pass)}
-.fc .o-yes b,.fc .o-info b{color:var(--indigo)}
-.fc code{background:var(--code);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.86em}
+.hook > summary svg{flex:none;color:var(--ink3);transition:transform .15s var(--ease)}
+.hook[open] > summary svg{transform:rotate(90deg)}
+.hook > summary:hover{background:var(--raised)}
+.hook .plug{margin-left:auto;font:400 12px "JetBrains Mono",monospace;color:var(--ink3)}
+.hook table{border-top:1px solid var(--line)}
+.hook td{padding:12px 20px}
+.hook .cmd{font-family:"JetBrains Mono",monospace;font-size:12.5px;color:var(--ink);word-break:break-all}
+.hook .ctx{display:block;color:var(--ink3);font-size:11.5px;margin-top:3px}
+.hook td:first-child{width:72px}
 @media(max-width:560px){
-  .fd{width:calc(100% - 16px);max-height:calc(100dvh - 16px)}
-  .fd-head{padding:16px 16px 12px} .fd-body{padding:16px 16px 22px}
-  .fc .opts{grid-template-columns:1fr}
-  .fd-why{grid-template-columns:1fr}
+  .hook .scroll > table{min-width:0}
+  .hook tr{display:block;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .hook td{display:block;border:0;padding:0}
+  .hook td:first-child{width:auto;margin-bottom:6px}
 }
 
-/* 스크롤에 맞춰 섹션이 올라오게 합니다. 모션을 줄이기로 한 사용자에게는 적용하지 않습니다. */
-.js .rise{opacity:0;transform:translateY(16px)}
-.js .rise.in{animation:rise .55s cubic-bezier(.16,1,.3,1) forwards}
-@keyframes rise{to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){
-  .js .rise{opacity:1;transform:none;animation:none}
-  *{transition:none!important}
+/* 판정 칩 — 사이트의 서명입니다. 세 색은 여기와 대화상자에서만 씁니다. */
+.v{display:inline-block;font:400 12px/1 "JetBrains Mono",monospace;padding:6px 8px;border-radius:6px;white-space:nowrap}
+.v-block{color:var(--block);background:var(--block-bg)}
+.v-warn{color:var(--warn);background:var(--warn-bg)}
+.v-pass{color:var(--pass);background:var(--pass-bg)}
+
+.term{background:var(--term);border:1px solid rgba(238,240,245,.1);border-radius:14px;padding:20px;overflow-x:auto}
+.term pre{background:none;border:0;padding:0;margin:0;color:#eef0f5;font-size:12.5px;line-height:1.8}
+.term .s-high{color:#e5484d}
+.term .s-med{color:#f0b429}
+.term .s-ok{color:#4cc38a}
+.term .s-dim{color:#7a8296}
+
+footer{border-top:1px solid var(--line);padding:32px 0;color:var(--ink3);font-size:13.5px}
+footer a{color:var(--ink2);text-decoration:none}
+footer a:hover{color:var(--ink);text-decoration:underline}
+
+/* ── 대화상자 ─────────────────────────────────────── */
+.fd{border:1px solid var(--line);border-radius:16px;padding:0;max-width:760px;width:calc(100% - 32px);
+  max-height:86vh;background:var(--bg);color:var(--ink);box-shadow:var(--shadow-lg);overflow:hidden}
+.fd::backdrop{background:rgba(11,13,20,.5)}
+.fd-head{display:flex;align-items:flex-start;gap:16px;padding:24px 24px 16px;border-bottom:1px solid var(--line)}
+.fd-head h3{margin:0;font-family:"JetBrains Mono",monospace;font-size:18px;font-weight:500}
+.fd-kind{margin:0 0 4px;font-size:13px;color:var(--ink3)}
+.fd-x{margin-left:auto;width:32px;height:32px;padding:0;justify-content:center;flex:none}
+.fd-body{padding:24px;overflow-y:auto;max-height:calc(86vh - 80px)}
+.fd-sum{margin:0 0 24px;color:var(--ink2);font-size:15px}
+.fd-why{display:grid;gap:16px;margin:0 0 28px}
+@media(min-width:680px){.fd-why{grid-template-columns:1fr 1fr}}
+.fd-why section{padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.fd-why h4{margin:0 0 10px;font-size:13px;font-weight:500;color:var(--ink3)}
+.fd-why ul{margin:0;padding-left:18px;color:var(--ink2);font-size:14px;line-height:1.65}
+.fd-why li + li{margin-top:8px}
+.fd-h{margin:0 0 12px;font-size:13px;font-weight:500;color:var(--ink3)}
+.fc{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fc .n{border:1px solid var(--line);border-left:2px solid var(--line2);border-radius:10px;
+  padding:16px 20px;background:var(--surface)}
+.fc .n b{font-weight:500;font-size:14.5px;display:block}
+.fc .n p{margin:6px 0 0;color:var(--ink2);font-size:14px;line-height:1.6}
+.fc .n pre{margin:12px 0 0;background:var(--raised);border:0;font-size:12.5px;padding:12px 16px;border-radius:8px}
+.fc .k-cmd .n,.fc .k-end .n{border-left-color:var(--accent)}
+.fc .k-ask .n{border-left-color:var(--ink2)}
+.fc .k-team .n{border-left-color:var(--ink2);background:var(--raised)}
+.fc .k-team .n b{display:flex;align-items:center;gap:8px}
+.fc .k-phase{margin:12px 0 4px;font:400 12px "JetBrains Mono",monospace;color:var(--ink3)}
+.fc .q{margin:0 0 8px;font-size:14.5px;font-weight:500}
+.fc .opts{display:grid;gap:8px;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr))}
+@media(max-width:620px){.fc .opts{grid-template-columns:1fr}}
+.fc .o{border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--surface)}
+.fc .o b{font-size:13.5px;font-weight:500;display:block}
+.fc .o p{margin:4px 0 0;font-size:13.5px;color:var(--ink2);line-height:1.55}
+.fc .o-block b{color:var(--block)}
+.fc .o-warn b{color:var(--warn)}
+.fc .o-pass b{color:var(--pass)}
+.fc .o-yes b,.fc .o-info b{color:var(--ink)}
+.fd-src{margin:24px 0 0;font-size:14px}
+
+/* 모션은 들어올 때 한 번뿐입니다. */
+@media(prefers-reduced-motion:no-preference){
+  .enter{animation:rise .4s var(--ease) both}
+  .enter:nth-child(2){animation-delay:.05s}
 }
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 </style>
-<script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
 
-<header><div class="wrap">
-  <a class="brand" href="#top">ahn<span>-cc-</span>kit</a>
-  <nav>
-    <a href="#plugins" data-i18n="nav.plugins">플러그인</a>
-    <a href="#install" data-i18n="nav.install">설치 범위</a>
-    <a href="#rules" data-i18n="nav.rules">무엇이 막히나</a>
-    <a href="#audit" data-i18n="nav.audit">이미 들어온 것</a>
-    <a href="#optout" data-i18n="nav.optout">끄는 법</a>
-  </nav>
-  <button class="btn" id="lang" type="button">EN</button>
-  <a class="btn" href="https://github.com/DeokWooAhn/ahn-cc-kit">GitHub</a>
-</div></header>
+<header>
+  <div class="wrap">
+    <a class="brand" href="#top">ahn-cc-kit</a>
+    <nav>
+      <a href="#plugins" data-i18n="nav.plugins">플러그인</a>
+      <a href="#install" data-i18n="nav.install">설치 범위</a>
+      <a href="#rules" data-i18n="nav.rules">무엇이 막히나</a>
+      <a href="#audit" data-i18n="nav.audit">이미 들어온 것</a>
+      <a href="#optout" data-i18n="nav.optout">끄는 법</a>
+    </nav>
+    <details class="menu">
+      <summary aria-label="메뉴" id="menu-sum">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </summary>
+      <div class="menu-panel">
+        <a href="#plugins" data-i18n="nav.plugins">플러그인</a>
+        <a href="#install" data-i18n="nav.install">설치 범위</a>
+        <a href="#rules" data-i18n="nav.rules">무엇이 막히나</a>
+        <a href="#audit" data-i18n="nav.audit">이미 들어온 것</a>
+        <a href="#optout" data-i18n="nav.optout">끄는 법</a>
+      </div>
+    </details>
+    <button class="btn" id="lang" type="button">EN</button>
+    <a class="btn" href="https://github.com/DeokWooAhn/ahn-cc-kit">GitHub</a>
+  </div>
+</header>
 
 <main class="wrap" id="top">
 
 <section>
-  <h1 data-i18n="hero.title">에이전트가 실수하기 전에 멈춥니다.</h1>
-  <p class="lede" data-i18n="hero.lede">Android·Gradle·git 작업에서 되돌리기 비싼 행동을 막는 Claude Code 훅, Compose 기준 코드 리뷰 스킬, Android·iOS가 Flow 하나를 같이 쓰는 Maestro E2E 도입 절차, 디자인 수치와 에이전트 왕복을 파일로 고정하는 작업 절차. 플러그인 하나는 문제 하나만 다룹니다.</p>
+  <div class="hero">
+    <div class="enter">
+      <h1 data-i18n="hero.title">에이전트가 실수하기 전에 멈춥니다</h1>
+      <p class="lede" data-i18n="hero.lede">되돌리기 비싼 명령을 실행 전에 막는 훅과, Android·iOS 작업 절차를 담은 스킬. 플러그인 열 개, 하나는 문제 하나만 다룹니다.</p>
 <pre><span class="c"># <span data-i18n="hero.step1">마켓플레이스 추가</span></span>
 claude plugin marketplace add DeokWooAhn/ahn-cc-kit
 
 <span class="c"># <span data-i18n="hero.step2">필요한 것만 설치</span></span>
 claude plugin install android-guard@ahn-cc-kit --scope local</pre>
-  <p class="sub" data-i18n="hero.req">훅 플러그인은 <code>bash</code>와 <code>jq</code>, git-guard는 <code>git</code>도 씁니다. maestro-e2e는 <code>maestro</code> CLI가 필요합니다.</p>
+      <p class="hero-req" data-i18n="hero.req">훅 플러그인은 <code>bash</code>와 <code>jq</code>, git-guard는 <code>git</code>도 씁니다. maestro-e2e는 <code>maestro</code> CLI가 필요합니다.</p>
+    </div>
 
-  <div class="flow">
-    <svg viewBox="0 0 660 210" role="img" aria-labelledby="flow-t">
-      <title id="flow-t" data-i18n="flow.alt">도구 호출이 훅을 거쳐 차단·경고·통과로 나뉘는 흐름</title>
-      <defs>
-        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-          <path d="M0 0 L10 5 L0 10 z" fill="#b6b1a6"/>
-        </marker>
-      </defs>
-      <g font-family="Inter,sans-serif" font-size="13">
-        <rect x="4" y="76" width="150" height="58" rx="13" fill="#fff" stroke="rgba(32,36,44,.12)"/>
-        <text x="79" y="99" text-anchor="middle" font-weight="700" fill="#20242b" data-i18n="flow.a1">Claude</text>
-        <text x="79" y="118" text-anchor="middle" fill="#5d6068" font-size="12" data-i18n="flow.a2">도구 호출</text>
+    <div class="enter">
+      <div class="shell">
+        <div class="shell-bar"><i></i><span data-i18n="shell.title">zsh — git-guard 가 걸린 저장소</span></div>
+        <pre class="shell-body" data-i18n="shell.body"><span class="p">$</span> git push origin main
 
-        <line x1="160" y1="105" x2="212" y2="105" stroke="#b6b1a6" stroke-width="1.5" marker-end="url(#ar)"/>
+<span class="m">보호 브랜치입니다: 'main'. 직접 push 하지 않습니다.</span>
 
-        <rect x="218" y="76" width="158" height="58" rx="13" fill="rgba(184,85,46,.07)" stroke="rgba(184,85,46,.45)"/>
-        <text x="297" y="99" text-anchor="middle" font-weight="700" fill="#b8552e" font-family="JetBrains Mono,monospace" font-size="13.5">hook</text>
-        <text x="297" y="118" text-anchor="middle" fill="#5d6068" font-size="12" data-i18n="flow.b2">셸에서 판정</text>
+<span class="d">보호 브랜치: main,master,release/*
+브랜치를 따서 MR/PR을 만듭니다.
 
-        <path d="M382 100 C 412 100, 412 36, 442 36" fill="none" stroke="#b6b1a6" stroke-width="1.5" marker-end="url(#ar)"/>
-        <line x1="382" y1="105" x2="442" y2="105" stroke="#b6b1a6" stroke-width="1.5" marker-end="url(#ar)"/>
-        <path d="M382 110 C 412 110, 412 174, 442 174" fill="none" stroke="#b6b1a6" stroke-width="1.5" marker-end="url(#ar)"/>
+  git switch -c &lt;type&gt;/&lt;subject&gt;
+  git push -u origin &lt;type&gt;/&lt;subject&gt;</span>
 
-        <rect x="450" y="14" width="200" height="44" rx="11" fill="rgba(194,64,58,.09)" stroke="rgba(194,64,58,.28)"/>
-        <text x="470" y="41" font-weight="700" fill="#c2403a" data-i18n="flow.c1">차단</text>
-        <text x="516" y="41" fill="#5d6068" font-size="12" data-i18n="flow.c1b">실행되지 않습니다</text>
-
-        <rect x="450" y="83" width="200" height="44" rx="11" fill="rgba(156,111,21,.11)" stroke="rgba(156,111,21,.28)"/>
-        <text x="470" y="110" font-weight="700" fill="#9c6f15" data-i18n="flow.c2">경고</text>
-        <text x="516" y="110" fill="#5d6068" font-size="12" data-i18n="flow.c2b">실행 후 알립니다</text>
-
-        <rect x="450" y="152" width="200" height="44" rx="11" fill="rgba(47,115,85,.09)" stroke="rgba(47,115,85,.26)"/>
-        <text x="470" y="179" font-weight="700" fill="#2f7355" data-i18n="flow.c3">통과</text>
-        <text x="516" y="179" fill="#5d6068" font-size="12" data-i18n="flow.c3b">그대로 진행합니다</text>
-      </g>
-    </svg>
+<span class="x">exit 2</span><span class="d"> · 실행되지 않았습니다</span></pre>
+      </div>
+      <p class="shell-cap" data-i18n="shell.cap">protected-branch-guard 가 실제로 내보내는 출력입니다</p>
+    </div>
   </div>
+
+  <figure class="flow" aria-labelledby="flow-t">
+    <figcaption id="flow-t" class="sr-only" data-i18n="flow.alt">도구 호출이 훅을 거쳐 차단·경고·통과로 나뉘는 흐름</figcaption>
+    <div class="fl-step"><b>Claude</b><span data-i18n="flow.a2">도구 호출</span></div>
+    <i class="fl-arr" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i>
+    <div class="fl-step"><b class="mono">hook</b><span data-i18n="flow.b2">셸에서 판정</span></div>
+    <i class="fl-arr" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i>
+    <ul class="fl-out">
+      <li class="fl-block"><b data-i18n="flow.c1">차단</b><span data-i18n="flow.c1b">실행되지 않습니다</span></li>
+      <li class="fl-warn"><b data-i18n="flow.c2">경고</b><span data-i18n="flow.c2b">실행 후 알립니다</span></li>
+      <li class="fl-pass"><b data-i18n="flow.c3">통과</b><span data-i18n="flow.c3b">그대로 진행합니다</span></li>
+    </ul>
+  </figure>
 </section>
 
-<section id="plugins" class="rise">
+<section id="plugins">
   <p class="eyebrow" data-i18n="eyebrow.plugins">구성</p>
   <h2 data-i18n="plugins.title">플러그인</h2>
   <p class="sub" data-i18n="plugins.sub">훅은 하네스가 실행합니다 — 모델이 우회할 수 없고 컨텍스트도 쓰지 않습니다. 스킬은 모델이 필요할 때 읽습니다. Android·Gradle 전용 플러그인과 Android·iOS를 함께 다루는 <code>maestro-e2e</code>, Compose·SwiftUI·Flutter 화면을 다루는 <code>ui-contract</code>·<code>ui-polish</code>, 플랫폼과 무관한 <code>context-pack</code>·<code>agent-orchestrator</code> 같은 작업 도구로 나뉩니다.</p>
   <div class="cards">
-    <div class="card" data-plugin="android-review" tabindex="0" role="button" aria-haspopup="dialog">
+    <button class="card" type="button" data-plugin="android-review" aria-haspopup="dialog">
       <h3>android-review</h3>
       <p data-i18n="plugins.review">Compose 기준 코드 리뷰. 정확성 → 회귀 위험 → 범위 이탈 → 보안 → 테스트 누락 순으로 봅니다. 코드를 고치지 않고 설명만 냅니다.</p>
-      <div class="tags"><span class="tag scope" data-i18n="scope.android">Android · Compose</span><span class="tag" data-i18n="tag.skill">스킬 1</span><span class="tag">~72 tok</span></div>
-      <span class="more" data-i18n="ui.more">설치와 진행 순서 보기 →</span>
-    </div>
-    <div class="card" data-plugin="android-guard" tabindex="0" role="button" aria-haspopup="dialog">
+      <span class="card-foot"><span class="tags"><span class="tag scope" data-i18n="scope.android">Android · Compose</span><span class="tag" data-i18n="tag.skill">스킬 1</span><span class="tag">~72 tok</span></span><span class="more" data-i18n="ui.more">진행 순서 보기 →</span></span>
+    </button>
+    <button class="card" type="button" data-plugin="android-guard" aria-haspopup="dialog">
       <h3>android-guard</h3>
       <p data-i18n="plugins.aguard">서명 자격 증명 접근, wrapper 변조, Gradle 캐시 삭제를 막고, 서명 없는 release 빌드와 Manifest 노출 변경을 알립니다.</p>
-      <div class="tags"><span class="tag scope" data-i18n="scope.gradle">Android · Gradle</span><span class="tag" data-i18n="tag.hook6">훅 6</span><span class="tag">0 tok</span></div>
-      <span class="more" data-i18n="ui.more">설치와 진행 순서 보기 →</span>
-    </div>
-    <div class="card" data-plugin="git-guard" tabindex="0" role="button" aria-haspopup="dialog">
+      <span class="card-foot"><span class="tags"><span class="tag scope" data-i18n="scope.gradle">Android · Gradle</span><span class="tag" data-i18n="tag.hook6">훅 6</span><span class="tag">0 tok</span></span><span class="more" data-i18n="ui.more">진행 순서 보기 →</span></span>
+    </button>
+    <button class="card" type="button" data-plugin="git-guard" aria-haspopup="dialog">
       <h3>git-guard</h3>
       <p data-i18n="plugins.gguard">보호 브랜치 직접 push, <code>--force</code> push, <code>reset --hard</code>·<code>clean -fd</code> 같은 되돌리기 어려운 명령을 막습니다.</p>
-      <div class="tags"><span class="tag scope" data-i18n="scope.any">모든 저장소</span><span class="tag" data-i18n="tag.hook3">훅 3</span><span class="tag">0 tok</span></div>
-      <span class="more" data-i18n="ui.more">설치와 진행 순서 보기 →</span>
-    </div>
-    <div class="card" data-plugin="android-audit" tabindex="0" role="button" aria-haspopup="dialog">
+      <span class="card-foot"><span class="tags"><span class="tag scope" data-i18n="scope.any">모든 저장소</span><span class="tag" data-i18n="tag.hook3">훅 3</span><span class="tag">0 tok</span></span><span class="more" data-i18n="ui.more">진행 순서 보기 →</span></span>
+    </button>
+    <button class="card" type="button" data-plugin="android-audit" aria-haspopup="dialog">
       <h3>android-audit</h3>
       <p data-i18n="plugins.audit">훅이 막는 것과 같은 문제를 <em>이미 들어와 있는</em> 저장소에서 찾습니다. 값은 출력하지 않고 위치만 보고하며, 고치지 않습니다.</p>
-      <div class="tags"><span class="tag scope" data-i18n="scope.gradle">Android · Gradle</span><span class="tag" data-i18n="tag.skill">스킬 1</span><span class="tag">~70 tok</span></div>
-      <span class="more" data-i18n="ui.more">설치와 진행 순서 보기 →</span>
-    </div>
-    <div class="card" data-plugin="maestro-e2e" tabindex="0" role="button" aria-haspopup="dialog">
+      <span class="card-foot"><span class="tags"><span class="tag scope" data-i18n="scope.gradle">Android · Gradle</span><span class="tag" data-i18n="tag.skill">스킬 1</span><span class="tag">~70 tok</span></span><span class="more" data-i18n="ui.more">진행 순서 보기 →</span></span>
+    </button>
+    <button class="card" type="button" data-plugin="maestro-e2e" aria-haspopup="dialog">
       <h3>maestro-e2e</h3>
-      <p data-i18n="plugins.maestro">Android·iOS에 Maestro E2E를 4단계로 도입합니다. 두 플랫폼이 Flow 하나를 같이 쓰고, 테스트 id와 테스트 모드, Flow, CI smoke, 릴리스 관문 순서로 단계마다 PR을 냅니다. CI를 멈추게 했던 원인을 피하는 템플릿이 들어 있고, 화면 작업은 Maestro 결과가 있어야 훅이 마치게 둡니다.</p>
-      <div class="tags"><span class="tag scope" data-i18n="scope.maestro">Android · iOS</span><span class="tag" data-i18n="tag.skill2">스킬 2</span><span class="tag" data-i18n="tag.hook1">훅 1</span><span class="tag">~168 tok</span></div>
-      <span class="more" data-i18n="ui.more">설치와 진행 순서 보기 →</span>
-    </div>
-    <div class="card" data-plugin="explain-diff" tabindex="0" role="button" aria-haspopup="dialog">
+      <p data-i18n="plugins.maestro">Android·iOS에 Maestro E2E를 4단계로 도입합니다. 두 플랫폼이 Flow 하나를 같이 쓰고, 테스트 id와 테스트 모드, Flow, CI smoke, 릴리스 관문 순서로 단계마다 PR을 냅니다. 화면 작업은 Maestro 결과가 있어야 훅이 마치게 둡니다.</p>
+      <span class="card-foot"><span class="tags"><span class="tag scope" data-i18n="scope.maestro">Android · iOS</span><span class="tag" data-i18n="tag.skill2">스킬 2</span><span class="tag" data-i18n="tag.hook1">훅 1</span><span class="tag">~168 tok</span></span><span class="more" data-i18n="ui.more">진행 순서 보기 →</span></span>
+    </button>
+    <button class="card" type="button" data-plugin="explain-diff" aria-haspopup="dialog">
       <h3>explain-diff</h3>
       <p data-i18n="plugins.explain">코드 변경을 배경 → 직관 → 코드 → 퀴즈 5문항으로 풀어 HTML 한 장으로 만듭니다. 변경이 맞는지 판정하지 않고, 읽는 사람이 이해하도록 돕습니다.</p>
-      <div class="tags"><span class="tag scope" data-i18n="scope.any">모든 저장소</span><span class="tag" data-i18n="tag.skill">스킬 1</span><span class="tag">~70 tok</span></div>
-      <span class="more" data-i18n="ui.more">설치와 진행 순서 보기 →</span>
-    </div>
-    <div class="card" data-plugin="context-pack" tabindex="0" role="button" aria-haspopup="dialog">
+      <span class="card-foot"><span class="tags"><span class="tag scope" data-i18n="scope.any">모든 저장소</span><span class="tag" data-i18n="tag.skill">스킬 1</span><span class="tag">~70 tok</span></span><span class="more" data-i18n="ui.more">진행 순서 보기 →</span></span>
+    </button>
+    <button class="card" type="button" data-plugin="context-pack" aria-haspopup="dialog">
       <h3>context-pack</h3>
       <p data-i18n="plugins.context">한 번 도입하면 AI가 변경 작업 전에 문제·파일 경계·규칙·검증·완료 조건을 다섯 문서로 작성합니다. 기존 계획과 kit의 역할을 유지하고 그 기준으로 구현·검증합니다.</p>
-      <div class="tags"><span class="tag scope" data-i18n="scope.any">모든 저장소</span><span class="tag" data-i18n="tag.skill2">스킬 2</span></div>
-      <span class="more" data-i18n="ui.more">설치와 진행 순서 보기 →</span>
-    </div>
-    <div class="card" data-plugin="agent-orchestrator" tabindex="0" role="button" aria-haspopup="dialog">
+      <span class="card-foot"><span class="tags"><span class="tag scope" data-i18n="scope.any">모든 저장소</span><span class="tag" data-i18n="tag.skill2">스킬 2</span></span><span class="more" data-i18n="ui.more">진행 순서 보기 →</span></span>
+    </button>
+    <button class="card" type="button" data-plugin="agent-orchestrator" aria-haspopup="dialog">
       <h3>agent-orchestrator</h3>
       <p data-i18n="plugins.orch">계획·구현·리뷰를 다른 에이전트와 세션에 나눠 맡기고 그 왕복을 지휘합니다. 계획이 허용한 파일만 바뀌었는지 기계로 보고, 리뷰 브리프에서 구현자의 결론을 뺍니다.</p>
-      <div class="tags"><span class="tag scope" data-i18n="scope.any">모든 저장소</span><span class="tag" data-i18n="tag.skill">스킬 1</span></div>
-      <span class="more" data-i18n="ui.more">설치와 진행 순서 보기 →</span>
-    </div>
-    <div class="card" data-plugin="ui-contract" tabindex="0" role="button" aria-haspopup="dialog">
+      <span class="card-foot"><span class="tags"><span class="tag scope" data-i18n="scope.any">모든 저장소</span><span class="tag" data-i18n="tag.skill">스킬 1</span></span><span class="more" data-i18n="ui.more">진행 순서 보기 →</span></span>
+    </button>
+    <button class="card" type="button" data-plugin="ui-contract" aria-haspopup="dialog">
       <h3>ui-contract</h3>
       <p data-i18n="plugins.uic">디자인 수치를 계약 파일로 고정하고 그 계약대로 구현·검증합니다. 이미지 추측 대신 layout 데이터를 쓰고, 애매한 값은 구현하지 않고 보고합니다.</p>
-      <div class="tags"><span class="tag scope" data-i18n="scope.mobile">모바일 UI</span><span class="tag" data-i18n="tag.skill2">스킬 2</span></div>
-      <span class="more" data-i18n="ui.more">설치와 진행 순서 보기 →</span>
-    </div>
-    <div class="card" data-plugin="ui-polish" tabindex="0" role="button" aria-haspopup="dialog">
+      <span class="card-foot"><span class="tags"><span class="tag scope" data-i18n="scope.mobile">모바일 UI</span><span class="tag" data-i18n="tag.skill2">스킬 2</span></span><span class="more" data-i18n="ui.more">진행 순서 보기 →</span></span>
+    </button>
+    <button class="card" type="button" data-plugin="ui-polish" aria-haspopup="dialog">
       <h3>ui-polish</h3>
       <p data-i18n="plugins.uip">AI가 만든 티가 나는 화면을 제품에 맞게 다듬습니다. 값은 화면이 아니라 테마 토큰에서 고치고, 새 화면이 생기면 다듬을지 한 줄로 묻습니다.</p>
-      <div class="tags"><span class="tag scope" data-i18n="scope.mobile">모바일 UI</span><span class="tag" data-i18n="tag.skill">스킬 1</span><span class="tag" data-i18n="tag.hook1">훅 1</span></div>
-      <span class="more" data-i18n="ui.more">설치와 진행 순서 보기 →</span>
-    </div>
+      <span class="card-foot"><span class="tags"><span class="tag scope" data-i18n="scope.mobile">모바일 UI</span><span class="tag" data-i18n="tag.skill">스킬 1</span><span class="tag" data-i18n="tag.hook1">훅 1</span></span><span class="more" data-i18n="ui.more">진행 순서 보기 →</span></span>
+    </button>
   </div>
 </section>
 
-<section id="install" class="rise">
+<section id="install">
   <p class="eyebrow" data-i18n="eyebrow.install">범위</p>
   <h2 data-i18n="install.title">원하는 프로젝트에서만 켜기</h2>
   <p class="sub" data-i18n="install.sub">설치할 때 범위를 고릅니다. 기본값인 <code>user</code>로 넣으면 그 머신의 모든 프로젝트에 붙습니다.</p>
-  <div class="scroll"><table>
+  <div class="panel scroll"><table>
     <tr><th data-i18n="install.th1">범위</th><th data-i18n="install.th2">적용</th><th data-i18n="install.th3">기록되는 곳</th></tr>
-    <tr><td><code>user</code></td><td data-i18n="install.r1" >모든 프로젝트</td><td><code>~/.claude/</code></td></tr>
+    <tr><td><code>user</code></td><td data-i18n="install.r1">모든 프로젝트</td><td><code>~/.claude/</code></td></tr>
     <tr><td><code>project</code></td><td data-i18n="install.r2">이 저장소 + 협업자 전체</td><td><code>.claude/settings.json</code></td></tr>
     <tr><td><code>local</code></td><td data-i18n="install.r3">이 저장소, 나만</td><td><code>.claude/settings.local.json</code></td></tr>
   </table></div>
-<pre>claude plugin install git-guard@ahn-cc-kit --scope local</pre>
-  <div class="note"><strong data-i18n="install.note.h">jq가 없으면 아무것도 막지 못합니다.</strong>
+<pre style="margin-top:16px">claude plugin install git-guard@ahn-cc-kit --scope local</pre>
+  <div class="note"><strong data-i18n="install.note.h">jq가 없으면 아무것도 막지 못합니다</strong>
     <span data-i18n="install.note.b">입력 파싱이 전부 빈 값이 되어, 입력이 깨졌을 때 통과시키는 경로를 그대로 탑니다. 두 가드 플러그인은 세션 시작 때 한 번 확인하고 없으면 알려 줍니다.</span></div>
 </section>
 
-<section id="rules" class="rise">
+<section id="rules">
   <p class="eyebrow" data-i18n="eyebrow.rules">판정</p>
   <h2 data-i18n="rules.title">무엇이 막히나</h2>
   <p class="sub" data-i18n="rules.sub">아래 표는 저장소의 훅 테스트에서 그대로 생성됩니다. 사이트와 실제 동작이 어긋날 수 없습니다.</p>
@@ -381,7 +421,7 @@ claude plugin install android-guard@ahn-cc-kit --scope local</pre>
   <div id="hooks"></div>
 </section>
 
-<section id="audit" class="rise">
+<section id="audit">
   <p class="eyebrow" data-i18n="eyebrow.audit">감사</p>
   <h2 data-i18n="audit.title">이미 들어온 것</h2>
   <p class="sub" data-i18n="audit.sub">훅은 에이전트가 <strong>하려는 행동</strong>만 봅니다. 훅을 설치하기 전에 들어간 것, 사람이 직접 넣은 것, <code>git add .</code>로 딸려 들어간 것은 아무도 보지 않습니다. <code>android-audit</code>이 그 빈틈을 맡습니다.</p>
@@ -391,16 +431,16 @@ android-audit ~/work/app --history</pre>
 
   <div class="term"><pre id="audit-sample"></pre></div>
 
-  <div class="note"><strong data-i18n="audit.note.h">값을 출력하지 않고, 고치지 않습니다.</strong>
+  <div class="note" style="margin-top:16px"><strong data-i18n="audit.note.h">값을 출력하지 않고, 고치지 않습니다</strong>
     <span data-i18n="audit.note.b">파일과 줄 번호만 보고합니다. 감사 결과가 새 유출 경로가 되면 안 됩니다. <code>--fix</code>도 없습니다 — 커밋된 시크릿은 파일을 지워도 히스토리에 남으므로, 자동으로 "정리했다"고 말하는 것이 가장 위험한 결과입니다. 노출된 키는 회전이 답이고, 히스토리 정리는 협업자 전원이 다시 클론해야 하는 일이라 사용자가 결정할 문제입니다.</span></div>
 </section>
 
-<section id="optout" class="rise">
+<section id="optout">
   <p class="eyebrow" data-i18n="eyebrow.optout">제어</p>
   <h2 data-i18n="optout.title">끄는 법</h2>
   <p class="sub" data-i18n="optout.sub">훅마다 환경 변수 하나로 끕니다. 끄면 그 훅은 위험한 경우까지 전부 통과시킵니다.</p>
 <pre>ANDROID_GUARD_DISABLE_GRADLE_CACHE=1 claude</pre>
-  <div class="scroll"><table id="optout-table">
+  <div class="panel scroll"><table id="optout-table">
     <tr><th data-i18n="optout.th1">훅</th><th data-i18n="optout.th2">환경 변수</th></tr>
   </table></div>
 </section>
@@ -409,11 +449,13 @@ android-audit ~/work/app --history</pre>
 
 <dialog class="fd" id="fd" aria-labelledby="fd-title">
   <div class="fd-head">
-    <div><p class="eyebrow" id="fd-kind"></p><h3 id="fd-title"></h3></div>
-    <button class="btn fd-x" id="fd-close" type="button">✕</button>
+    <div><p class="fd-kind" id="fd-kind"></p><h3 id="fd-title"></h3></div>
+    <button class="btn fd-x" id="fd-close" type="button">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
   </div>
   <div class="fd-body">
-    <p class="sub" id="fd-sum"></p>
+    <p class="fd-sum" id="fd-sum"></p>
     <div class="fd-why">
       <section><h4 id="fd-why-h"></h4><ul id="fd-why"></ul></section>
       <section><h4 id="fd-md-h"></h4><ul id="fd-md"></ul></section>
@@ -424,59 +466,62 @@ android-audit ~/work/app --history</pre>
   </div>
 </dialog>
 
-<footer class="wrap">
+<footer><div class="wrap">
   MIT · <a href="https://github.com/DeokWooAhn/ahn-cc-kit">GitHub</a>
   · <a href="https://github.com/DeokWooAhn/ahn-cc-kit/blob/main/CREDITS.md">CREDITS</a>
-</footer>
+</div></footer>
 
 <script>
 const I18N = {
   en: {
-    "nav.install":"Scope","nav.plugins":"Plugins","nav.rules":"What gets blocked","nav.optout":"Opting out",
-    "hero.title":"Stop the agent before it slips.",
-    "hero.lede":"Claude Code hooks that block expensive mistakes in Android, Gradle and git work, a Compose-first code review skill, a Maestro E2E setup guide where Android and iOS share one flow, and workflow plugins that pin design numbers and agent hand-offs to files. Each plugin is scoped to one pain.",
+    "nav.plugins":"Plugins","nav.install":"Scope","nav.rules":"What gets blocked",
+    "nav.audit":"Already there","nav.optout":"Opting out",
+    "hero.title":"Stop the agent before it slips",
+    "hero.lede":"Hooks that stop expensive commands before they run, and skills that carry Android and iOS procedures. Ten plugins, each scoped to one pain.",
     "hero.step1":"add the marketplace","hero.step2":"install only what you need",
     "hero.req":"Hook plugins need <code>bash</code> and <code>jq</code>, plus <code>git</code> for git-guard. maestro-e2e needs the <code>maestro</code> CLI.",
-    "plugins.title":"Plugins",
+    "shell.title":"zsh — a repo with git-guard installed",
+    "shell.body":"<span class=\"p\">$</span> git push origin main\n\n<span class=\"m\">This is a protected branch: 'main'. Don't push to it directly.</span>\n\n<span class=\"d\">Protected branches: main,master,release/*\nBranch off and open an MR/PR.\n\n  git switch -c &lt;type&gt;/&lt;subject&gt;\n  git push -u origin &lt;type&gt;/&lt;subject&gt;</span>\n\n<span class=\"x\">exit 2</span><span class=\"d\"> · it never ran</span>",
+    "shell.cap":"protected-branch-guard's real output, translated",
+    "flow.alt":"A tool call passes through a hook and is blocked, warned, or allowed",
+    "flow.a2":"tool call","flow.b2":"decides in the shell",
+    "flow.c1":"Block","flow.c1b":"never runs",
+    "flow.c2":"Warn","flow.c2b":"runs, then tells you",
+    "flow.c3":"Allow","flow.c3b":"proceeds untouched",
+    "eyebrow.plugins":"What's inside","plugins.title":"Plugins",
     "plugins.sub":"Hooks run in the harness — the model cannot route around them and they cost no context. Skills are read by the model when a task needs them. Some plugins target Android and Gradle, <code>maestro-e2e</code> covers Android and iOS, <code>ui-contract</code> and <code>ui-polish</code> cover Compose, SwiftUI and Flutter screens, and workflow tools such as <code>context-pack</code> and <code>agent-orchestrator</code> are platform-agnostic.",
-    "scope.android":"Android · Compose","scope.gradle":"Android · Gradle","scope.any":"Any repo","scope.maestro":"Android · iOS","scope.mobile":"Mobile UI",
+    "scope.android":"Android · Compose","scope.gradle":"Android · Gradle","scope.any":"Any repo",
+    "scope.maestro":"Android · iOS","scope.mobile":"Mobile UI",
     "plugins.review":"Compose-first code review. Correctness → regression risk → scope creep → security → missing tests. It explains; it does not edit your code.",
     "plugins.aguard":"Blocks access to signing credentials, wrapper tampering and Gradle cache deletion. Warns on unsigned release builds and risky Manifest changes.",
+    "plugins.gguard":"Blocks direct pushes to protected branches, <code>--force</code> pushes, and hard-to-undo commands like <code>reset --hard</code> and <code>clean -fd</code>.",
     "plugins.audit":"Finds the same problems the hooks block, but in a repo where they are <em>already there</em>. Reports locations, never values, and never fixes.",
-    "plugins.maestro":"Sets up Maestro E2E on Android and iOS in four steps, one flow shared by both — test ids and a test-mode flag, flows, CI smoke, then a release gate — one PR per step. Ships templates that avoid the causes that actually stalled CI, and a hook that won't let Claude finish screen work until a Maestro result exists.",
+    "plugins.maestro":"Sets up Maestro E2E on Android and iOS in four steps, one flow shared by both — test ids and a test-mode flag, flows, CI smoke, then a release gate — one PR per step. A hook won't let Claude finish screen work until a Maestro result exists.",
     "plugins.explain":"Turns a code change into one HTML page — background → intuition → code → a five-question quiz. It doesn't judge whether the change is right; it helps the reader understand it.",
     "plugins.context":"Adopt once so the agent prepares five task documents before changes: problem, file boundaries, rules, checks and completion criteria. It reuses existing plans and kits, then implements and verifies against them.",
-    "plugins.gguard":"Blocks direct pushes to protected branches, <code>--force</code> pushes, and hard-to-undo commands like <code>reset --hard</code> and <code>clean -fd</code>.",
     "plugins.orch":"Splits planning, implementation and review across separate agents and sessions, and drives the round trip. A script checks that only the planned files changed, and the implementer's conclusion is kept out of the review brief.",
     "plugins.uic":"Pins design numbers into a contract file, then implements and verifies against it. It reads layout data instead of guessing from an image, and reports ambiguous values instead of implementing them.",
     "plugins.uip":"Polishes a screen that looks AI-generated. Values are changed in the theme tokens, not in the screen, and a hook asks in one line when a new screen appears.",
     "tag.skill":"1 skill","tag.skill2":"2 skills","tag.hook1":"1 hook","tag.hook6":"6 hooks","tag.hook3":"3 hooks",
-    "install.title":"Turn it on only where you want it",
+    "ui.more":"How it runs →",
+    "eyebrow.install":"Scope","install.title":"Turn it on only where you want it",
     "install.sub":"Pick a scope at install time. The default <code>user</code> scope attaches to every project on the machine.",
     "install.th1":"Scope","install.th2":"Applies to","install.th3":"Written to",
     "install.r1":"Every project","install.r2":"This repo, all collaborators","install.r3":"This repo, you only",
-    "install.note.h":"Without jq, nothing is blocked.",
+    "install.note.h":"Without jq, nothing is blocked",
     "install.note.b":"Every parse returns empty, so the hooks take the same path they take on malformed input — they pass. Both guard plugins check once at session start and tell you.",
-    "rules.title":"What gets blocked",
+    "eyebrow.rules":"Verdicts","rules.title":"What gets blocked",
     "rules.sub":"This table is generated from the hooks' own test suites, so it cannot drift from real behaviour.",
     "f.block":"Blocked","f.warn":"Warned","f.pass":"Allowed",
-    "optout.title":"Opting out","optout.sub":"One environment variable per hook. A disabled hook passes everything, including the dangerous cases.",
-    "optout.th1":"Hook","optout.th2":"Environment variable",
-    "flow.alt":"A tool call passes through a hook and is blocked, warned, or allowed",
-    "flow.a1":"Claude","flow.a2":"tool call","flow.b2":"decides in the shell",
-    "flow.c1":"Block","flow.c1b":"never runs",
-    "flow.c2":"Warn","flow.c2b":"runs, then tells you",
-    "flow.c3":"Allow","flow.c3b":"proceeds untouched",
-    "eyebrow.plugins":"What's inside","eyebrow.install":"Scope",
-    "eyebrow.rules":"Verdicts","eyebrow.optout":"Control","eyebrow.audit":"Audit",
-    "nav.audit":"Already there",
-    "audit.title":"What is already there",
+    "eyebrow.audit":"Audit","audit.title":"What is already there",
     "audit.sub":"Hooks only see what the agent <strong>is about to do</strong>. Anything that landed before you installed them, anything a person committed by hand, anything swept in by <code>git add .</code> — nothing watches that. <code>android-audit</code> covers the gap.",
     "audit.c1":"exit 0 when clean, 1 when it finds something — drop it into CI",
-    "audit.note.h":"It prints no values, and it fixes nothing.",
+    "audit.note.h":"It prints no values, and it fixes nothing",
     "audit.note.b":"Locations only, never the secret itself — an audit must not become a new leak. There is no <code>--fix</code> either: a committed secret survives in history after the file is gone, so calling it \"cleaned up\" is the most dangerous outcome. Exposed keys need rotating, and rewriting history forces every collaborator to re-clone, so that call belongs to you.",
-    "ui.cases":" cases","ui.err":"Could not load cases.json.",
-    "ui.more":"Install and walkthrough →"
+    "eyebrow.optout":"Control","optout.title":"Opting out",
+    "optout.sub":"One environment variable per hook. A disabled hook passes everything, including the dangerous cases.",
+    "optout.th1":"Hook","optout.th2":"Environment variable",
+    "ui.cases":" cases","ui.err":"Could not load cases.json."
   }
 };
 const KO = {};
@@ -488,10 +533,14 @@ function apply(){
   document.querySelectorAll("[data-i18n]").forEach(el => { if(d[el.dataset.i18n]) el.innerHTML = d[el.dataset.i18n]; });
   document.documentElement.lang = lang;
   document.getElementById("lang").textContent = lang === "ko" ? "EN" : "한국어";
+  document.getElementById("menu-sum").setAttribute("aria-label", lang === "ko" ? "메뉴" : "Menu");
   render();
   renderFlow();
 }
 document.getElementById("lang").onclick = () => { lang = lang === "ko" ? "en" : "ko"; apply(); };
+
+// 메뉴 안의 링크를 누르면 닫습니다.
+document.querySelectorAll(".menu-panel a").forEach(a => a.onclick = () => document.querySelector(".menu").open = false);
 
 let DATA = null;
 const active = new Set(["block","warn","pass"]);
@@ -505,6 +554,7 @@ document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
 });
 
 const VERDICT = { block:{ko:"차단",en:"Blocked"}, warn:{ko:"경고",en:"Warned"}, pass:{ko:"통과",en:"Allowed"} };
+const CHEV = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 
 function render(){
   const host = document.getElementById("hooks");
@@ -525,7 +575,7 @@ function render(){
       return `<tr><td><span class="v v-${c.verdict}">${VERDICT[c.verdict][lang]}</span></td>
         <td class="cmd">${esc(c.cmd)}${ctx}</td></tr>`;
     }).join("");
-    d.innerHTML = `<summary>${g.hook}<span class="plug">${g.plugin} · ${rows.length}${unit}</span></summary>
+    d.innerHTML = `<summary>${CHEV}${g.hook}<span class="plug">${g.plugin} · ${rows.length}${unit}</span></summary>
       <div class="scroll"><table>${body}</table></div>`;
     host.appendChild(d);
   }
@@ -553,18 +603,6 @@ function renderAudit(){
 
 function esc(s){ return s.replace(/[&<>]/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[m])); }
 
-// 섹션이 화면에 들어올 때 한 번만 올라오게 합니다.
-if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
-  const io = new IntersectionObserver((es) => es.forEach(e => {
-    if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); }
-  }), { rootMargin: "0px 0px -12% 0px" });
-  document.querySelectorAll(".rise").forEach(el => io.observe(el));
-  // 관찰자가 동작하지 않는 상황에 대비한 안전장치. 내용이 안 보이는 것보다 낫습니다.
-  setTimeout(() => document.querySelectorAll(".rise").forEach(el => el.classList.add("in")), 1500);
-} else {
-  document.querySelectorAll(".rise").forEach(el => el.classList.add("in"));
-}
-
 // 지금 화면에 있는 섹션을 내비게이션에 표시합니다.
 {
   const links = [...document.querySelectorAll("nav a")];
@@ -573,7 +611,7 @@ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
       if(!e.isIntersecting) return;
       links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id));
     });
-  }, { rootMargin: "-64px 0px -62% 0px" });
+  }, { rootMargin: "-56px 0px -62% 0px" });
   links.forEach(a => {
     const el = document.getElementById(a.getAttribute("href").slice(1));
     if(el) spy.observe(el);
@@ -1069,6 +1107,7 @@ const TEAM = {
 };
 
 const fd = document.getElementById("fd");
+const TEAM_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19"/><circle cx="10" cy="7.5" r="3"/><path d="M20 19v-1.5a3.5 3.5 0 0 0-2.6-3.4M15.4 4.6a3 3 0 0 1 0 5.8"/></svg>';
 let fdName = null;
 function flowNode(s){
   const code = s.code ? `<pre>${esc(s.code)}</pre>` : "";
@@ -1077,7 +1116,8 @@ function flowNode(s){
   const cols = s.items && (s.items.length === 4 ? 2 : s.items.length);
   if(s.k === "branch") return `<li class="k-branch"><p class="q">${s.t}</p><div class="opts" style="--cols:${cols}">${
     s.items.map(o => `<div class="o o-${o.v}"><b>${o.t}</b><p>${o.d}</p></div>`).join("")}</div></li>`;
-  return `<li class="k-${s.k}"><div class="n"><b>${s.t}</b>${s.d ? `<p>${s.d}</p>` : ""}${code}</div></li>`;
+  const title = s.k === "team" ? `<b>${TEAM_ICON}<span>${s.t}</span></b>` : `<b>${s.t}</b>`;
+  return `<li class="k-${s.k}"><div class="n">${title}${s.d ? `<p>${s.d}</p>` : ""}${code}</div></li>`;
 }
 function renderFlow(){
   if(!fdName) return;
@@ -1107,12 +1147,8 @@ function openFlow(name){
   fd.querySelector(".fd-body").scrollTop = 0;
   history.replaceState(null, "", "#flow-" + name);
 }
-document.querySelectorAll(".card[data-plugin]").forEach(c => {
-  c.addEventListener("click", e => { if(!e.target.closest("a")) openFlow(c.dataset.plugin); });
-  c.addEventListener("keydown", e => {
-    if(e.key === "Enter" || e.key === " "){ e.preventDefault(); openFlow(c.dataset.plugin); }
-  });
-});
+document.querySelectorAll(".card[data-plugin]").forEach(c =>
+  c.addEventListener("click", () => openFlow(c.dataset.plugin)));
 document.getElementById("fd-close").onclick = () => fd.close();
 // 대화상자 바깥(배경)을 누르면 닫습니다.
 fd.addEventListener("click", e => { if(e.target === fd) fd.close(); });
