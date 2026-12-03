@@ -1,0 +1,1170 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ahn-cc-kit — Claude Code plugins for mobile apps</title>
+<meta name="description" content="Android/Compose 코드 리뷰 기준, Gradle·서명·git 사고를 막는 Claude Code 훅, Android·iOS 공통 Maestro E2E 도입 절차 모음.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+<style>
+/* 바탕은 ink 계열 한 벌. 색은 차단·경고·통과 셋만 뜻을 가지고, 그 밖의 면은 전부 중립입니다. */
+:root{
+  color-scheme:light dark;
+  --bg:#f5f7fa; --surface:#fff; --raised:#eceff4;
+  --ink:#111827; --ink2:#4b5565; --ink3:#616b7d;
+  --line:rgba(17,24,39,.09); --line2:rgba(17,24,39,.16);
+  --accent:#dc2626; --accent-ink:#fff; --accent-soft:rgba(220,38,38,.08);
+  --block:#dc2626; --warn:#b45309; --pass:#166534;
+  --block-bg:rgba(220,38,38,.08); --warn-bg:rgba(180,83,9,.09); --pass-bg:rgba(22,101,52,.09);
+  --term:#0b0d14;
+  --shadow:0 1px 2px rgba(0,0,0,.05);
+  --shadow-lg:0 8px 24px rgba(0,0,0,.06);
+  --ease:cubic-bezier(.22,1,.36,1);
+  --w:1040px;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0b0d14; --surface:#11141c; --raised:#1a1e28;
+  --ink:#eef0f5; --ink2:#a3a9b8; --ink3:#868ea3;
+  --line:rgba(238,240,245,.09); --line2:rgba(238,240,245,.16);
+  --accent:#e5484d; --accent-ink:#0b0d14; --accent-soft:rgba(229,72,77,.13);
+  --block:#e5484d; --warn:#f0b429; --pass:#4cc38a;
+  --block-bg:rgba(229,72,77,.13); --warn-bg:rgba(240,180,41,.13); --pass-bg:rgba(76,195,138,.13);
+  --term:#07080d;
+  --shadow:0 1px 2px rgba(0,0,0,.3);
+  --shadow-lg:0 8px 24px rgba(0,0,0,.36);
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:400 15px/1.7 Pretendard Variable,Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;word-break:keep-all;
+}
+code,kbd,pre,.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+a{color:var(--accent)}
+::selection{background:var(--accent-soft);color:var(--ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.wrap{max-width:var(--w);margin:0 auto;padding:0 24px}
+
+/* ── 머리 ─────────────────────────────────────────── */
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:16px;height:56px}
+.brand{font:500 17px/1 Pretendard Variable,Pretendard,sans-serif;color:var(--ink);
+  text-decoration:none;margin-right:auto;display:flex;align-items:center;gap:8px}
+.brand::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--accent)}
+nav{display:flex;gap:4px}
+nav a{color:var(--ink2);text-decoration:none;font-size:14px;height:32px;padding:0 12px;border-radius:8px;
+  display:inline-flex;align-items:center;
+  transition:color .15s var(--ease),background-color .15s var(--ease)}
+nav a:hover{color:var(--ink);background:var(--raised)}
+nav a.on{color:var(--ink);background:var(--raised)}
+.btn{border:1px solid var(--line2);background:var(--surface);color:var(--ink);border-radius:8px;
+  height:32px;padding:0 12px;font:500 13px Pretendard Variable,Pretendard,sans-serif;cursor:pointer;
+  text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+  transition:background-color .15s var(--ease),border-color .15s var(--ease)}
+.btn:hover{background:var(--raised);border-color:var(--line2)}
+.btn:active{transform:scale(.98)}
+.menu{display:none;position:relative}
+.menu > summary{list-style:none;cursor:pointer;width:32px;height:32px;border:1px solid var(--line2);
+  border-radius:8px;display:grid;place-items:center;color:var(--ink2);background:var(--surface)}
+.menu > summary::-webkit-details-marker{display:none}
+.menu[open] > summary{background:var(--raised);color:var(--ink)}
+.menu-panel{position:absolute;right:0;top:40px;background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;box-shadow:var(--shadow-lg);padding:8px;min-width:188px;display:grid;gap:2px}
+.menu-panel a{display:block;padding:8px 12px;border-radius:8px;color:var(--ink2);
+  text-decoration:none;font-size:14px}
+.menu-panel a:hover{background:var(--raised);color:var(--ink)}
+@media(max-width:860px){nav{display:none}.menu{display:block}}
+
+/* ── 글 ───────────────────────────────────────────── */
+section{padding:96px 0;position:relative}
+@media(max-width:720px){section{padding:56px 0}}
+section + section::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:min(var(--w),calc(100% - 48px));height:1px;background:var(--line)}
+h1{font-size:clamp(36px,5vw,60px);line-height:1.06;letter-spacing:-.01em;font-weight:600;margin:0 0 20px}
+h2{font-size:clamp(24px,2.6vw,30px);line-height:1.25;letter-spacing:-.005em;font-weight:500;margin:0 0 12px}
+h3{font-weight:500}
+.eyebrow{font:500 13px Pretendard Variable,Pretendard,sans-serif;color:var(--accent);margin:0 0 8px}
+.lede{color:var(--ink2);font-size:18px;line-height:1.6;margin:0 0 28px;max-width:34rem}
+.sub{color:var(--ink2);margin:0 0 24px;max-width:62ch;font-size:15px}
+.note{border:1px solid var(--line);border-left:2px solid var(--accent);background:var(--surface);
+  border-radius:12px;padding:16px 20px;color:var(--ink2);font-size:14.5px}
+.note strong{color:var(--ink);font-weight:500;display:block;margin-bottom:4px}
+
+pre{background:var(--surface);border:1px solid var(--line);border-radius:12px;
+  padding:16px 20px;font-size:13px;margin:0 0 12px;line-height:1.8;color:var(--ink);
+  white-space:pre-wrap;overflow-wrap:anywhere}
+pre,.cmd,code{word-break:normal}
+pre .c{color:var(--ink3)}
+p code,td code,li code,summary code{background:var(--raised);border-radius:4px;
+  padding:2px 6px;font-size:.88em;color:var(--ink)}
+
+/* ── 히어로 ───────────────────────────────────────── */
+.hero{display:grid;gap:48px;align-items:center}
+@media(min-width:900px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,440px)}}
+.hero-req{color:var(--ink3);font-size:13.5px;margin:12px 0 0;max-width:34rem}
+
+/* 셸 한 칸. 사이트에서 색과 재질이 들어가는 유일한 자리입니다. */
+.shell{background:var(--term);border:1px solid rgba(238,240,245,.1);border-radius:14px;
+  overflow:hidden;box-shadow:var(--shadow-lg)}
+.shell-bar{display:flex;align-items:center;gap:8px;height:36px;padding:0 16px;
+  border-bottom:1px solid rgba(238,240,245,.08);color:#7a8296;font-size:12px}
+.shell-bar i{width:8px;height:8px;border-radius:50%;background:#2a3040;display:block}
+.shell-body{margin:0;background:none;border:0;border-radius:0;padding:20px 16px;
+  font-size:12.5px;line-height:1.85;color:#eef0f5;white-space:pre;overflow-x:auto}
+.shell-body .p{color:#4cc38a}
+.shell-body .d{color:#7a8296}
+.shell-body .m{color:#eef0f5}
+.shell-body .x{color:#e5484d}
+.shell-cap{color:var(--ink3);font-size:12.5px;margin:10px 0 0;text-align:right}
+
+/* 흐름도는 조용한 설명입니다. 면을 채우지 않고 선으로만 그립니다. */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.flow{margin:56px 0 0;padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--surface);
+  display:grid;gap:12px;align-items:center;justify-items:stretch}
+@media(min-width:760px){.flow{grid-template-columns:1fr auto 1fr auto 1.2fr;gap:16px;padding:28px 24px}}
+.fl-step{border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center}
+.fl-step b{display:block;font-weight:500;font-size:14.5px}
+.fl-step span{display:block;color:var(--ink3);font-size:13px;margin-top:2px}
+.fl-arr{display:grid;place-items:center;color:var(--ink3);transform:rotate(90deg)}
+@media(min-width:760px){.fl-arr{transform:none}}
+.fl-out{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fl-out li{border-left:2px solid var(--line2);padding:4px 0 4px 16px}
+.fl-out b{font-weight:500;font-size:14px;margin-right:8px}
+.fl-out span{color:var(--ink3);font-size:13px}
+.fl-block{border-left-color:var(--block)} .fl-block b{color:var(--block)}
+.fl-warn{border-left-color:var(--warn)} .fl-warn b{color:var(--warn)}
+.fl-pass{border-left-color:var(--pass)} .fl-pass b{color:var(--pass)}
+
+/* ── 카드 ─────────────────────────────────────────── */
+.cards{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:720px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;
+  display:flex;flex-direction:column;cursor:pointer;text-align:left;font:inherit;color:inherit;
+  transition:background-color .15s var(--ease),border-color .15s var(--ease)}
+.card:hover{background:var(--raised);border-color:var(--line2)}
+.card h3{margin:0 0 8px;font-size:14.5px;font-family:"JetBrains Mono",monospace;font-weight:500;color:var(--ink)}
+.card p{margin:0 0 20px;font-size:14px;color:var(--ink2);line-height:1.68}
+.card-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;
+  gap:12px;flex-wrap:wrap}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font:400 12px/1 "JetBrains Mono",monospace;color:var(--ink3);padding:6px 8px;
+  border-radius:6px;background:var(--raised)}
+.tag.scope{color:var(--ink2)}
+.more{font-size:13px;color:var(--accent);white-space:nowrap}
+
+/* ── 표 ───────────────────────────────────────────── */
+table{width:100%;border-collapse:collapse;font-size:14px;margin:0}
+th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--ink3);font-weight:400}
+tr:last-child td{border-bottom:0}
+.panel{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.scroll{overflow-x:auto}
+.scroll > table{min-width:440px}
+
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 20px}
+.chip{border:1px solid var(--line2);background:var(--surface);color:var(--ink2);border-radius:8px;
+  height:32px;padding:0 16px;font:400 13px Pretendard Variable,Pretendard,sans-serif;cursor:pointer;
+  transition:background-color .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease)}
+.chip[aria-pressed=true]{background:var(--raised);color:var(--ink);border-color:var(--line2)}
+.chip[aria-pressed=false]{color:var(--ink3);opacity:.7}
+
+.hook{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:0 0 12px;overflow:hidden}
+.hook > summary{cursor:pointer;padding:16px 20px;display:flex;align-items:center;gap:10px;
+  font-family:"JetBrains Mono",monospace;font-size:13.5px;font-weight:500;list-style:none;color:var(--ink)}
+.hook > summary::-webkit-details-marker{display:none}
+.hook > summary svg{flex:none;color:var(--ink3);transition:transform .15s var(--ease)}
+.hook[open] > summary svg{transform:rotate(90deg)}
+.hook > summary:hover{background:var(--raised)}
+.hook .plug{margin-left:auto;font:400 12px "JetBrains Mono",monospace;color:var(--ink3)}
+.hook table{border-top:1px solid var(--line)}
+.hook td{padding:12px 20px}
+.hook .cmd{font-family:"JetBrains Mono",monospace;font-size:12.5px;color:var(--ink);word-break:break-all}
+.hook .ctx{display:block;color:var(--ink3);font-size:11.5px;margin-top:3px}
+.hook td:first-child{width:72px}
+@media(max-width:560px){
+  .hook .scroll > table{min-width:0}
+  .hook tr{display:block;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .hook td{display:block;border:0;padding:0}
+  .hook td:first-child{width:auto;margin-bottom:6px}
+}
+
+/* 판정 칩 — 사이트의 서명입니다. 세 색은 여기와 대화상자에서만 씁니다. */
+.v{display:inline-block;font:400 12px/1 "JetBrains Mono",monospace;padding:6px 8px;border-radius:6px;white-space:nowrap}
+.v-block{color:var(--block);background:var(--block-bg)}
+.v-warn{color:var(--warn);background:var(--warn-bg)}
+.v-pass{color:var(--pass);background:var(--pass-bg)}
+
+.term{background:var(--term);border:1px solid rgba(238,240,245,.1);border-radius:14px;padding:20px;overflow-x:auto}
+.term pre{background:none;border:0;padding:0;margin:0;color:#eef0f5;font-size:12.5px;line-height:1.8}
+.term .s-high{color:#e5484d}
+.term .s-med{color:#f0b429}
+.term .s-ok{color:#4cc38a}
+.term .s-dim{color:#7a8296}
+
+footer{border-top:1px solid var(--line);padding:32px 0;color:var(--ink3);font-size:13.5px}
+footer a{color:var(--ink2);text-decoration:none}
+footer a:hover{color:var(--ink);text-decoration:underline}
+
+/* ── 대화상자 ─────────────────────────────────────── */
+.fd{border:1px solid var(--line);border-radius:16px;padding:0;max-width:760px;width:calc(100% - 32px);
+  max-height:86vh;background:var(--bg);color:var(--ink);box-shadow:var(--shadow-lg);overflow:hidden}
+.fd::backdrop{background:rgba(11,13,20,.5)}
+.fd-head{display:flex;align-items:flex-start;gap:16px;padding:24px 24px 16px;border-bottom:1px solid var(--line)}
+.fd-head h3{margin:0;font-family:"JetBrains Mono",monospace;font-size:18px;font-weight:500}
+.fd-kind{margin:0 0 4px;font-size:13px;color:var(--ink3)}
+.fd-x{margin-left:auto;width:32px;height:32px;padding:0;justify-content:center;flex:none}
+.fd-body{padding:24px;overflow-y:auto;max-height:calc(86vh - 80px)}
+.fd-sum{margin:0 0 24px;color:var(--ink2);font-size:15px}
+.fd-why{display:grid;gap:16px;margin:0 0 28px}
+@media(min-width:680px){.fd-why{grid-template-columns:1fr 1fr}}
+.fd-why section{padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.fd-why h4{margin:0 0 10px;font-size:13px;font-weight:500;color:var(--ink3)}
+.fd-why ul{margin:0;padding-left:18px;color:var(--ink2);font-size:14px;line-height:1.65}
+.fd-why li + li{margin-top:8px}
+.fd-h{margin:0 0 12px;font-size:13px;font-weight:500;color:var(--ink3)}
+.fc{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fc .n{border:1px solid var(--line);border-left:2px solid var(--line2);border-radius:10px;
+  padding:16px 20px;background:var(--surface)}
+.fc .n b{font-weight:500;font-size:14.5px;display:block}
+.fc .n p{margin:6px 0 0;color:var(--ink2);font-size:14px;line-height:1.6}
+.fc .n pre{margin:12px 0 0;background:var(--raised);border:0;font-size:12.5px;padding:12px 16px;border-radius:8px}
+.fc .k-cmd .n,.fc .k-end .n{border-left-color:var(--accent)}
+.fc .k-ask .n{border-left-color:var(--ink2)}
+.fc .k-team .n{border-left-color:var(--ink2);background:var(--raised)}
+.fc .k-team .n b{display:flex;align-items:center;gap:8px}
+.fc .k-phase{margin:12px 0 4px;font:400 12px "JetBrains Mono",monospace;color:var(--ink3)}
+.fc .q{margin:0 0 8px;font-size:14.5px;font-weight:500}
+.fc .opts{display:grid;gap:8px;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr))}
+@media(max-width:620px){.fc .opts{grid-template-columns:1fr}}
+.fc .o{border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--surface)}
+.fc .o b{font-size:13.5px;font-weight:500;display:block}
+.fc .o p{margin:4px 0 0;font-size:13.5px;color:var(--ink2);line-height:1.55}
+.fc .o-block b{color:var(--block)}
+.fc .o-warn b{color:var(--warn)}
+.fc .o-pass b{color:var(--pass)}
+.fc .o-yes b,.fc .o-info b{color:var(--ink)}
+.fd-src{margin:24px 0 0;font-size:14px}
+
+/* 모션은 들어올 때 한 번뿐입니다. */
+@media(prefers-reduced-motion:no-preference){
+  .enter{animation:rise .4s var(--ease) both}
+  .enter:nth-child(2){animation-delay:.05s}
+}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="#top">ahn-cc-kit</a>
+    <nav>
+      <a href="#plugins" data-i18n="nav.plugins">플러그인</a>
+      <a href="#install" data-i18n="nav.install">설치 범위</a>
+      <a href="#rules" data-i18n="nav.rules">무엇이 막히나</a>
+      <a href="#audit" data-i18n="nav.audit">이미 들어온 것</a>
+      <a href="#optout" data-i18n="nav.optout">끄는 법</a>
+    </nav>
+    <details class="menu">
+      <summary aria-label="메뉴" id="menu-sum">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </summary>
+      <div class="menu-panel">
+        <a href="#plugins" data-i18n="nav.plugins">플러그인</a>
+        <a href="#install" data-i18n="nav.install">설치 범위</a>
+        <a href="#rules" data-i18n="nav.rules">무엇이 막히나</a>
+        <a href="#audit" data-i18n="nav.audit">이미 들어온 것</a>
+        <a href="#optout" data-i18n="nav.optout">끄는 법</a>
+      </div>
+    </details>
+    <button class="btn" id="lang" type="button">EN</button>
+    <a class="btn" href="https://github.com/DeokWooAhn/ahn-cc-kit">GitHub</a>
+  </div>
+</header>
+
+<main class="wrap" id="top">
+
+<section>
+  <div class="hero">
+    <div class="enter">
+      <h1 data-i18n="hero.title">에이전트가 실수하기 전에 멈춥니다</h1>
+      <p class="lede" data-i18n="hero.lede">되돌리기 비싼 명령을 실행 전에 막는 훅과, Android·iOS 작업 절차를 담은 스킬. 플러그인 열 개, 하나는 문제 하나만 다룹니다.</p>
+<pre><span class="c"># <span data-i18n="hero.step1">마켓플레이스 추가</span></span>
+claude plugin marketplace add DeokWooAhn/ahn-cc-kit
+
+<span class="c"># <span data-i18n="hero.step2">필요한 것만 설치</span></span>
+claude plugin install android-guard@ahn-cc-kit --scope local</pre>
+      <p class="hero-req" data-i18n="hero.req">훅 플러그인은 <code>bash</code>와 <code>jq</code>, git-guard는 <code>git</code>도 씁니다. maestro-e2e는 <code>maestro</code> CLI가 필요합니다.</p>
+    </div>
+
+    <div class="enter">
+      <div class="shell">
+        <div class="shell-bar"><i></i><span data-i18n="shell.title">zsh — git-guard 가 걸린 저장소</span></div>
+        <pre class="shell-body" data-i18n="shell.body"><span class="p">$</span> git push origin main
+
+<span class="m">보호 브랜치입니다: 'main'. 직접 push 하지 않습니다.</span>
+
+<span class="d">보호 브랜치: main,master,release/*
+브랜치를 따서 MR/PR을 만듭니다.
+
+  git switch -c &lt;type&gt;/&lt;subject&gt;
+  git push -u origin &lt;type&gt;/&lt;subject&gt;</span>
+
+<span class="x">exit 2</span><span class="d"> · 실행되지 않았습니다</span></pre>
+      </div>
+      <p class="shell-cap" data-i18n="shell.cap">protected-branch-guard 가 실제로 내보내는 출력입니다</p>
+    </div>
+  </div>
+
+  <figure class="flow" aria-labelledby="flow-t">
+    <figcaption id="flow-t" class="sr-only" data-i18n="flow.alt">도구 호출이 훅을 거쳐 차단·경고·통과로 나뉘는 흐름</figcaption>
+    <div class="fl-step"><b>Claude</b><span data-i18n="flow.a2">도구 호출</span></div>
+    <i class="fl-arr" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i>
+    <div class="fl-step"><b class="mono">hook</b><span data-i18n="flow.b2">셸에서 판정</span></div>
+    <i class="fl-arr" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i>
+    <ul class="fl-out">
+      <li class="fl-block"><b data-i18n="flow.c1">차단</b><span data-i18n="flow.c1b">실행되지 않습니다</span></li>
+      <li class="fl-warn"><b data-i18n="flow.c2">경고</b><span data-i18n="flow.c2b">실행 후 알립니다</span></li>
+      <li class="fl-pass"><b data-i18n="flow.c3">통과</b><span data-i18n="flow.c3b">그대로 진행합니다</span></li>
+    </ul>
+  </figure>
+</section>
+
+<section id="plugins">
+  <p class="eyebrow" data-i18n="eyebrow.plugins">구성</p>
+  <h2 data-i18n="plugins.title">플러그인</h2>
+  <p class="sub" data-i18n="plugins.sub">훅은 하네스가 실행합니다 — 모델이 우회할 수 없고 컨텍스트도 쓰지 않습니다. 스킬은 모델이 필요할 때 읽습니다. Android·Gradle 전용 플러그인과 Android·iOS를 함께 다루는 <code>maestro-e2e</code>, Compose·SwiftUI·Flutter 화면을 다루는 <code>ui-contract</code>·<code>ui-polish</code>, 플랫폼과 무관한 <code>context-pack</code>·<code>agent-orchestrator</code> 같은 작업 도구로 나뉩니다.</p>
+  <div class="cards">
+    <button class="card" type="button" data-plugin="android-review" aria-haspopup="dialog">
+      <h3>android-review</h3>
+      <p data-i18n="plugins.review">Compose 기준 코드 리뷰. 정확성 → 회귀 위험 → 범위 이탈 → 보안 → 테스트 누락 순으로 봅니다. 코드를 고치지 않고 설명만 냅니다.</p>
+      <span class="card-foot"><span class="tags"><span class="tag scope" data-i18n="scope.android">Android · Compose</span><span class="tag" data-i18n="tag.skill">스킬 1</span><span class="tag">~72 tok</span></span><span class="more" data-i18n="ui.more">진행 순서 보기 →</span></span>
+    </button>
+    <button class="card" type="button" data-plugin="android-guard" aria-haspopup="dialog">
+      <h3>android-guard</h3>
+      <p data-i18n="plugins.aguard">서명 자격 증명 접근, wrapper 변조, Gradle 캐시 삭제를 막고, 서명 없는 release 빌드와 Manifest 노출 변경을 알립니다.</p>
+      <span class="card-foot"><span class="tags"><span class="tag scope" data-i18n="scope.gradle">Android · Gradle</span><span class="tag" data-i18n="tag.hook6">훅 6</span><span class="tag">0 tok</span></span><span class="more" data-i18n="ui.more">진행 순서 보기 →</span></span>
+    </button>
+    <button class="card" type="button" data-plugin="git-guard" aria-haspopup="dialog">
+      <h3>git-guard</h3>
+      <p data-i18n="plugins.gguard">보호 브랜치 직접 push, <code>--force</code> push, <code>reset --hard</code>·<code>clean -fd</code> 같은 되돌리기 어려운 명령을 막습니다.</p>
+      <span class="card-foot"><span class="tags"><span class="tag scope" data-i18n="scope.any">모든 저장소</span><span class="tag" data-i18n="tag.hook3">훅 3</span><span class="tag">0 tok</span></span><span class="more" data-i18n="ui.more">진행 순서 보기 →</span></span>
+    </button>
+    <button class="card" type="button" data-plugin="android-audit" aria-haspopup="dialog">
+      <h3>android-audit</h3>
+      <p data-i18n="plugins.audit">훅이 막는 것과 같은 문제를 <em>이미 들어와 있는</em> 저장소에서 찾습니다. 값은 출력하지 않고 위치만 보고하며, 고치지 않습니다.</p>
+      <span class="card-foot"><span class="tags"><span class="tag scope" data-i18n="scope.gradle">Android · Gradle</span><span class="tag" data-i18n="tag.skill">스킬 1</span><span class="tag">~70 tok</span></span><span class="more" data-i18n="ui.more">진행 순서 보기 →</span></span>
+    </button>
+    <button class="card" type="button" data-plugin="maestro-e2e" aria-haspopup="dialog">
+      <h3>maestro-e2e</h3>
+      <p data-i18n="plugins.maestro">Android·iOS에 Maestro E2E를 4단계로 도입합니다. 두 플랫폼이 Flow 하나를 같이 쓰고, 테스트 id와 테스트 모드, Flow, CI smoke, 릴리스 관문 순서로 단계마다 PR을 냅니다. 화면 작업은 Maestro 결과가 있어야 훅이 마치게 둡니다.</p>
+      <span class="card-foot"><span class="tags"><span class="tag scope" data-i18n="scope.maestro">Android · iOS</span><span class="tag" data-i18n="tag.skill2">스킬 2</span><span class="tag" data-i18n="tag.hook1">훅 1</span><span class="tag">~168 tok</span></span><span class="more" data-i18n="ui.more">진행 순서 보기 →</span></span>
+    </button>
+    <button class="card" type="button" data-plugin="explain-diff" aria-haspopup="dialog">
+      <h3>explain-diff</h3>
+      <p data-i18n="plugins.explain">코드 변경을 배경 → 직관 → 코드 → 퀴즈 5문항으로 풀어 HTML 한 장으로 만듭니다. 변경이 맞는지 판정하지 않고, 읽는 사람이 이해하도록 돕습니다.</p>
+      <span class="card-foot"><span class="tags"><span class="tag scope" data-i18n="scope.any">모든 저장소</span><span class="tag" data-i18n="tag.skill">스킬 1</span><span class="tag">~70 tok</span></span><span class="more" data-i18n="ui.more">진행 순서 보기 →</span></span>
+    </button>
+    <button class="card" type="button" data-plugin="context-pack" aria-haspopup="dialog">
+      <h3>context-pack</h3>
+      <p data-i18n="plugins.context">한 번 도입하면 AI가 변경 작업 전에 문제·파일 경계·규칙·검증·완료 조건을 다섯 문서로 작성합니다. 기존 계획과 kit의 역할을 유지하고 그 기준으로 구현·검증합니다.</p>
+      <span class="card-foot"><span class="tags"><span class="tag scope" data-i18n="scope.any">모든 저장소</span><span class="tag" data-i18n="tag.skill2">스킬 2</span></span><span class="more" data-i18n="ui.more">진행 순서 보기 →</span></span>
+    </button>
+    <button class="card" type="button" data-plugin="agent-orchestrator" aria-haspopup="dialog">
+      <h3>agent-orchestrator</h3>
+      <p data-i18n="plugins.orch">계획·구현·리뷰를 다른 에이전트와 세션에 나눠 맡기고 그 왕복을 지휘합니다. 계획이 허용한 파일만 바뀌었는지 기계로 보고, 리뷰 브리프에서 구현자의 결론을 뺍니다.</p>
+      <span class="card-foot"><span class="tags"><span class="tag scope" data-i18n="scope.any">모든 저장소</span><span class="tag" data-i18n="tag.skill">스킬 1</span></span><span class="more" data-i18n="ui.more">진행 순서 보기 →</span></span>
+    </button>
+    <button class="card" type="button" data-plugin="ui-contract" aria-haspopup="dialog">
+      <h3>ui-contract</h3>
+      <p data-i18n="plugins.uic">디자인 수치를 계약 파일로 고정하고 그 계약대로 구현·검증합니다. 이미지 추측 대신 layout 데이터를 쓰고, 애매한 값은 구현하지 않고 보고합니다.</p>
+      <span class="card-foot"><span class="tags"><span class="tag scope" data-i18n="scope.mobile">모바일 UI</span><span class="tag" data-i18n="tag.skill2">스킬 2</span></span><span class="more" data-i18n="ui.more">진행 순서 보기 →</span></span>
+    </button>
+    <button class="card" type="button" data-plugin="ui-polish" aria-haspopup="dialog">
+      <h3>ui-polish</h3>
+      <p data-i18n="plugins.uip">AI가 만든 티가 나는 화면을 제품에 맞게 다듬습니다. 값은 화면이 아니라 테마 토큰에서 고치고, 새 화면이 생기면 다듬을지 한 줄로 묻습니다.</p>
+      <span class="card-foot"><span class="tags"><span class="tag scope" data-i18n="scope.mobile">모바일 UI</span><span class="tag" data-i18n="tag.skill">스킬 1</span><span class="tag" data-i18n="tag.hook1">훅 1</span></span><span class="more" data-i18n="ui.more">진행 순서 보기 →</span></span>
+    </button>
+  </div>
+</section>
+
+<section id="install">
+  <p class="eyebrow" data-i18n="eyebrow.install">범위</p>
+  <h2 data-i18n="install.title">원하는 프로젝트에서만 켜기</h2>
+  <p class="sub" data-i18n="install.sub">설치할 때 범위를 고릅니다. 기본값인 <code>user</code>로 넣으면 그 머신의 모든 프로젝트에 붙습니다.</p>
+  <div class="panel scroll"><table>
+    <tr><th data-i18n="install.th1">범위</th><th data-i18n="install.th2">적용</th><th data-i18n="install.th3">기록되는 곳</th></tr>
+    <tr><td><code>user</code></td><td data-i18n="install.r1">모든 프로젝트</td><td><code>~/.claude/</code></td></tr>
+    <tr><td><code>project</code></td><td data-i18n="install.r2">이 저장소 + 협업자 전체</td><td><code>.claude/settings.json</code></td></tr>
+    <tr><td><code>local</code></td><td data-i18n="install.r3">이 저장소, 나만</td><td><code>.claude/settings.local.json</code></td></tr>
+  </table></div>
+<pre style="margin-top:16px">claude plugin install git-guard@ahn-cc-kit --scope local</pre>
+  <div class="note"><strong data-i18n="install.note.h">jq가 없으면 아무것도 막지 못합니다</strong>
+    <span data-i18n="install.note.b">입력 파싱이 전부 빈 값이 되어, 입력이 깨졌을 때 통과시키는 경로를 그대로 탑니다. 두 가드 플러그인은 세션 시작 때 한 번 확인하고 없으면 알려 줍니다.</span></div>
+</section>
+
+<section id="rules">
+  <p class="eyebrow" data-i18n="eyebrow.rules">판정</p>
+  <h2 data-i18n="rules.title">무엇이 막히나</h2>
+  <p class="sub" data-i18n="rules.sub">아래 표는 저장소의 훅 테스트에서 그대로 생성됩니다. 사이트와 실제 동작이 어긋날 수 없습니다.</p>
+  <div class="filters">
+    <button class="chip" data-f="block" aria-pressed="true" data-i18n="f.block">차단</button>
+    <button class="chip" data-f="warn" aria-pressed="true" data-i18n="f.warn">경고</button>
+    <button class="chip" data-f="pass" aria-pressed="true" data-i18n="f.pass">통과</button>
+  </div>
+  <div id="hooks"></div>
+</section>
+
+<section id="audit">
+  <p class="eyebrow" data-i18n="eyebrow.audit">감사</p>
+  <h2 data-i18n="audit.title">이미 들어온 것</h2>
+  <p class="sub" data-i18n="audit.sub">훅은 에이전트가 <strong>하려는 행동</strong>만 봅니다. 훅을 설치하기 전에 들어간 것, 사람이 직접 넣은 것, <code>git add .</code>로 딸려 들어간 것은 아무도 보지 않습니다. <code>android-audit</code>이 그 빈틈을 맡습니다.</p>
+
+<pre>android-audit              <span class="c"><span data-i18n="audit.c1">발견 없으면 0, 있으면 1 — CI에 그대로</span></span>
+android-audit ~/work/app --history</pre>
+
+  <div class="term"><pre id="audit-sample"></pre></div>
+
+  <div class="note" style="margin-top:16px"><strong data-i18n="audit.note.h">값을 출력하지 않고, 고치지 않습니다</strong>
+    <span data-i18n="audit.note.b">파일과 줄 번호만 보고합니다. 감사 결과가 새 유출 경로가 되면 안 됩니다. <code>--fix</code>도 없습니다 — 커밋된 시크릿은 파일을 지워도 히스토리에 남으므로, 자동으로 "정리했다"고 말하는 것이 가장 위험한 결과입니다. 노출된 키는 회전이 답이고, 히스토리 정리는 협업자 전원이 다시 클론해야 하는 일이라 사용자가 결정할 문제입니다.</span></div>
+</section>
+
+<section id="optout">
+  <p class="eyebrow" data-i18n="eyebrow.optout">제어</p>
+  <h2 data-i18n="optout.title">끄는 법</h2>
+  <p class="sub" data-i18n="optout.sub">훅마다 환경 변수 하나로 끕니다. 끄면 그 훅은 위험한 경우까지 전부 통과시킵니다.</p>
+<pre>ANDROID_GUARD_DISABLE_GRADLE_CACHE=1 claude</pre>
+  <div class="panel scroll"><table id="optout-table">
+    <tr><th data-i18n="optout.th1">훅</th><th data-i18n="optout.th2">환경 변수</th></tr>
+  </table></div>
+</section>
+
+</main>
+
+<dialog class="fd" id="fd" aria-labelledby="fd-title">
+  <div class="fd-head">
+    <div><p class="fd-kind" id="fd-kind"></p><h3 id="fd-title"></h3></div>
+    <button class="btn fd-x" id="fd-close" type="button">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="fd-body">
+    <p class="fd-sum" id="fd-sum"></p>
+    <div class="fd-why">
+      <section><h4 id="fd-why-h"></h4><ul id="fd-why"></ul></section>
+      <section><h4 id="fd-md-h"></h4><ul id="fd-md"></ul></section>
+    </div>
+    <h4 class="fd-h" id="fd-flow-h"></h4>
+    <ol class="fc" id="fd-flow"></ol>
+    <p class="fd-src"><a id="fd-src" href="#"></a></p>
+  </div>
+</dialog>
+
+<footer><div class="wrap">
+  MIT · <a href="https://github.com/DeokWooAhn/ahn-cc-kit">GitHub</a>
+  · <a href="https://github.com/DeokWooAhn/ahn-cc-kit/blob/main/CREDITS.md">CREDITS</a>
+</div></footer>
+
+<script>
+const I18N = {
+  en: {
+    "nav.plugins":"Plugins","nav.install":"Scope","nav.rules":"What gets blocked",
+    "nav.audit":"Already there","nav.optout":"Opting out",
+    "hero.title":"Stop the agent before it slips",
+    "hero.lede":"Hooks that stop expensive commands before they run, and skills that carry Android and iOS procedures. Ten plugins, each scoped to one pain.",
+    "hero.step1":"add the marketplace","hero.step2":"install only what you need",
+    "hero.req":"Hook plugins need <code>bash</code> and <code>jq</code>, plus <code>git</code> for git-guard. maestro-e2e needs the <code>maestro</code> CLI.",
+    "shell.title":"zsh — a repo with git-guard installed",
+    "shell.body":"<span class=\"p\">$</span> git push origin main\n\n<span class=\"m\">This is a protected branch: 'main'. Don't push to it directly.</span>\n\n<span class=\"d\">Protected branches: main,master,release/*\nBranch off and open an MR/PR.\n\n  git switch -c &lt;type&gt;/&lt;subject&gt;\n  git push -u origin &lt;type&gt;/&lt;subject&gt;</span>\n\n<span class=\"x\">exit 2</span><span class=\"d\"> · it never ran</span>",
+    "shell.cap":"protected-branch-guard's real output, translated",
+    "flow.alt":"A tool call passes through a hook and is blocked, warned, or allowed",
+    "flow.a2":"tool call","flow.b2":"decides in the shell",
+    "flow.c1":"Block","flow.c1b":"never runs",
+    "flow.c2":"Warn","flow.c2b":"runs, then tells you",
+    "flow.c3":"Allow","flow.c3b":"proceeds untouched",
+    "eyebrow.plugins":"What's inside","plugins.title":"Plugins",
+    "plugins.sub":"Hooks run in the harness — the model cannot route around them and they cost no context. Skills are read by the model when a task needs them. Some plugins target Android and Gradle, <code>maestro-e2e</code> covers Android and iOS, <code>ui-contract</code> and <code>ui-polish</code> cover Compose, SwiftUI and Flutter screens, and workflow tools such as <code>context-pack</code> and <code>agent-orchestrator</code> are platform-agnostic.",
+    "scope.android":"Android · Compose","scope.gradle":"Android · Gradle","scope.any":"Any repo",
+    "scope.maestro":"Android · iOS","scope.mobile":"Mobile UI",
+    "plugins.review":"Compose-first code review. Correctness → regression risk → scope creep → security → missing tests. It explains; it does not edit your code.",
+    "plugins.aguard":"Blocks access to signing credentials, wrapper tampering and Gradle cache deletion. Warns on unsigned release builds and risky Manifest changes.",
+    "plugins.gguard":"Blocks direct pushes to protected branches, <code>--force</code> pushes, and hard-to-undo commands like <code>reset --hard</code> and <code>clean -fd</code>.",
+    "plugins.audit":"Finds the same problems the hooks block, but in a repo where they are <em>already there</em>. Reports locations, never values, and never fixes.",
+    "plugins.maestro":"Sets up Maestro E2E on Android and iOS in four steps, one flow shared by both — test ids and a test-mode flag, flows, CI smoke, then a release gate — one PR per step. A hook won't let Claude finish screen work until a Maestro result exists.",
+    "plugins.explain":"Turns a code change into one HTML page — background → intuition → code → a five-question quiz. It doesn't judge whether the change is right; it helps the reader understand it.",
+    "plugins.context":"Adopt once so the agent prepares five task documents before changes: problem, file boundaries, rules, checks and completion criteria. It reuses existing plans and kits, then implements and verifies against them.",
+    "plugins.orch":"Splits planning, implementation and review across separate agents and sessions, and drives the round trip. A script checks that only the planned files changed, and the implementer's conclusion is kept out of the review brief.",
+    "plugins.uic":"Pins design numbers into a contract file, then implements and verifies against it. It reads layout data instead of guessing from an image, and reports ambiguous values instead of implementing them.",
+    "plugins.uip":"Polishes a screen that looks AI-generated. Values are changed in the theme tokens, not in the screen, and a hook asks in one line when a new screen appears.",
+    "tag.skill":"1 skill","tag.skill2":"2 skills","tag.hook1":"1 hook","tag.hook6":"6 hooks","tag.hook3":"3 hooks",
+    "ui.more":"How it runs →",
+    "eyebrow.install":"Scope","install.title":"Turn it on only where you want it",
+    "install.sub":"Pick a scope at install time. The default <code>user</code> scope attaches to every project on the machine.",
+    "install.th1":"Scope","install.th2":"Applies to","install.th3":"Written to",
+    "install.r1":"Every project","install.r2":"This repo, all collaborators","install.r3":"This repo, you only",
+    "install.note.h":"Without jq, nothing is blocked",
+    "install.note.b":"Every parse returns empty, so the hooks take the same path they take on malformed input — they pass. Both guard plugins check once at session start and tell you.",
+    "eyebrow.rules":"Verdicts","rules.title":"What gets blocked",
+    "rules.sub":"This table is generated from the hooks' own test suites, so it cannot drift from real behaviour.",
+    "f.block":"Blocked","f.warn":"Warned","f.pass":"Allowed",
+    "eyebrow.audit":"Audit","audit.title":"What is already there",
+    "audit.sub":"Hooks only see what the agent <strong>is about to do</strong>. Anything that landed before you installed them, anything a person committed by hand, anything swept in by <code>git add .</code> — nothing watches that. <code>android-audit</code> covers the gap.",
+    "audit.c1":"exit 0 when clean, 1 when it finds something — drop it into CI",
+    "audit.note.h":"It prints no values, and it fixes nothing",
+    "audit.note.b":"Locations only, never the secret itself — an audit must not become a new leak. There is no <code>--fix</code> either: a committed secret survives in history after the file is gone, so calling it \"cleaned up\" is the most dangerous outcome. Exposed keys need rotating, and rewriting history forces every collaborator to re-clone, so that call belongs to you.",
+    "eyebrow.optout":"Control","optout.title":"Opting out",
+    "optout.sub":"One environment variable per hook. A disabled hook passes everything, including the dangerous cases.",
+    "optout.th1":"Hook","optout.th2":"Environment variable",
+    "ui.cases":" cases","ui.err":"Could not load cases.json."
+  }
+};
+const KO = {};
+document.querySelectorAll("[data-i18n]").forEach(el => KO[el.dataset.i18n] = el.innerHTML);
+KO["ui.cases"] = "건"; KO["ui.err"] = "cases.json 을 읽지 못했습니다.";
+let lang = "ko";
+function apply(){
+  const d = lang === "ko" ? KO : I18N.en;
+  document.querySelectorAll("[data-i18n]").forEach(el => { if(d[el.dataset.i18n]) el.innerHTML = d[el.dataset.i18n]; });
+  document.documentElement.lang = lang;
+  document.getElementById("lang").textContent = lang === "ko" ? "EN" : "한국어";
+  document.getElementById("menu-sum").setAttribute("aria-label", lang === "ko" ? "메뉴" : "Menu");
+  render();
+  renderFlow();
+}
+document.getElementById("lang").onclick = () => { lang = lang === "ko" ? "en" : "ko"; apply(); };
+
+// 메뉴 안의 링크를 누르면 닫습니다.
+document.querySelectorAll(".menu-panel a").forEach(a => a.onclick = () => document.querySelector(".menu").open = false);
+
+let DATA = null;
+const active = new Set(["block","warn","pass"]);
+// 판정 표는 접힌 채로 시작합니다. 펼친 훅은 필터나 언어를 바꿔 다시 그려도 펼친 채로 둡니다.
+const openHooks = new Set();
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
+  const f = c.dataset.f;
+  active.has(f) ? active.delete(f) : active.add(f);
+  c.setAttribute("aria-pressed", active.has(f));
+  render();
+});
+
+const VERDICT = { block:{ko:"차단",en:"Blocked"}, warn:{ko:"경고",en:"Warned"}, pass:{ko:"통과",en:"Allowed"} };
+const CHEV = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+
+function render(){
+  const host = document.getElementById("hooks");
+  if(!DATA){ host.textContent = (lang==="ko"?KO:I18N.en)["ui.err"]; return; }
+  const unit = (lang==="ko"?KO:I18N.en)["ui.cases"];
+  host.innerHTML = "";
+  for(const g of DATA.groups){
+    const rows = g.cases.filter(c => active.has(c.verdict));
+    if(!rows.length) continue;
+    const d = document.createElement("details");
+    d.className = "hook";
+    d.open = openHooks.has(g.hook);
+    d.addEventListener("toggle", () => d.open ? openHooks.add(g.hook) : openHooks.delete(g.hook));
+    const body = rows.map(c => {
+      let ctx = "";
+      if(c.env) ctx += `<span class="ctx">env: ${c.env}</span>`;
+      if(c.branch) ctx += `<span class="ctx">${lang==="ko"?"현재 브랜치":"current branch"}: ${c.branch}</span>`;
+      return `<tr><td><span class="v v-${c.verdict}">${VERDICT[c.verdict][lang]}</span></td>
+        <td class="cmd">${esc(c.cmd)}${ctx}</td></tr>`;
+    }).join("");
+    d.innerHTML = `<summary>${CHEV}${g.hook}<span class="plug">${g.plugin} · ${rows.length}${unit}</span></summary>
+      <div class="scroll"><table>${body}</table></div>`;
+    host.appendChild(d);
+  }
+  renderAudit();
+
+  const t = document.getElementById("optout-table");
+  t.querySelectorAll("tr:not(:first-child)").forEach(r => r.remove());
+  for(const g of DATA.groups){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><code>${g.hook}</code></td><td><code>${g.optout}</code></td>`;
+    t.appendChild(tr);
+  }
+}
+function renderAudit(){
+  const el = document.getElementById("audit-sample");
+  if(!el || !DATA || !DATA.auditSample) return;
+  el.innerHTML = esc(DATA.auditSample)
+    .replace(/\[높음\]/g, '<span class="s-high">[높음]</span>')
+    .replace(/\[중간\]/g, '<span class="s-med">[중간]</span>')
+    .replace(/^(발견 \d+건.*)$/m, '<span class="s-high">$1</span>')
+    .replace(/^(발견 없음\.)$/m, '<span class="s-ok">$1</span>')
+    .replace(/^(\s{2}히스토리는.*)$/m, '<span class="s-dim">$1</span>')
+    .replace(/^(이 도구는 고치지[\s\S]*)$/m, '<span class="s-dim">$1</span>');
+}
+
+function esc(s){ return s.replace(/[&<>]/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[m])); }
+
+// 지금 화면에 있는 섹션을 내비게이션에 표시합니다.
+{
+  const links = [...document.querySelectorAll("nav a")];
+  const spy = new IntersectionObserver((es) => {
+    es.forEach(e => {
+      if(!e.isIntersecting) return;
+      links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id));
+    });
+  }, { rootMargin: "-56px 0px -62% 0px" });
+  links.forEach(a => {
+    const el = document.getElementById(a.getAttribute("href").slice(1));
+    if(el) spy.observe(el);
+  });
+}
+
+// 카드별 순서도. 각 플러그인 README·SKILL.md의 절차를 옮긴 것이라, 플러그인 동작을 바꾸면 여기도 고친다.
+// 노드: cmd(설치) · ask(요청) · step · branch(질문과 갈래) · phase(단계 머리) · end
+const FLOWS = {
+  "context-pack": {
+    ko: { kind:"스킬 2 · 모든 저장소", sum:"프로젝트 지침에 연결한 절차에 따라 AI가 작업 맥락을 작성합니다. 지침 기반 자동화이며 차단 훅이나 CI 관문을 대신하지 않습니다.", steps:[
+      {k:"cmd", t:"설치", code:"claude plugin install context-pack@ahn-cc-kit", d:"파일 생성기는 Python 3.9 이상을 씁니다."},
+      {k:"ask", t:"프로젝트에 한 번 도입합니다", d:"\"이 프로젝트에 컨텍스트팩 도입해줘\" 또는 <code>/context-pack:setup</code>. 기존 지침·메모·검증 원본을 조사하고 <code>.context-pack/</code>에 연결합니다."},
+      {k:"step", t:"평소처럼 변경을 요청합니다", d:"AI가 관련 근거로 <code>context/&lt;작업명&gt;/</code>의 다섯 문서를 내용까지 작성합니다. 질문에는 만들지 않고 사소한 변경은 채팅으로 축약합니다."},
+      {k:"step", t:"정한 범위로 구현·검증합니다", d:"기존 계획·승인·Maestro·guard의 규칙을 유지합니다. 실제 diff와 실행 결과를 완료 조건에 대조합니다."},
+      {k:"end", t:"결과와 한계를 보고합니다", d:"변경 파일·검증 결과·위험·변경하지 않은 주요 경계를 보고합니다. 앱 코드·CI를 자동 도입하거나 커밋·배포 권한을 추가하지 않습니다."}]},
+    en: { kind:"2 skills · Any repository", sum:"A project instruction points the agent to a task-context workflow. These are model instructions, not a blocking hook or CI gate.", steps:[
+      {k:"cmd", t:"Install", code:"claude plugin install context-pack@ahn-cc-kit", d:"The file generator needs Python 3.9 or later."},
+      {k:"ask", t:"Adopt once in the project", d:"Ask to adopt context packs, or run <code>/context-pack:setup</code>. It connects existing instructions, plans and checks through <code>.context-pack/</code>."},
+      {k:"step", t:"Request a change as usual", d:"The agent fills five task documents from relevant evidence in <code>context/&lt;task&gt;/</code>. Read-only questions need no pack; trivial changes use a short chat version."},
+      {k:"step", t:"Implement and verify within the scope", d:"Existing plans, approvals, Maestro and guards keep their contracts. The agent compares the actual diff and check results with the completion criteria."},
+      {k:"end", t:"Report the outcome and limits", d:"Report changed files, check results, risks and preserved boundaries. Adoption does not add app code, CI, or commit and deployment permissions."}]}
+  },
+  "android-review": {
+    ko: { kind:"스킬 · Android · Compose", sum:"리뷰를 요청하면 스킬이 불리고, 변경분을 우선순위대로 본 뒤 설명만 냅니다. 코드는 고치지 않습니다.", steps:[
+      {k:"cmd", t:"설치", code:"claude plugin install android-review@ahn-cc-kit", d:"<code>android</code> CLI가 있으면 Google 공식 스킬을 함께 참고합니다(선택)."},
+      {k:"ask", t:"리뷰를 요청합니다", d:"\"코드리뷰 해줘\", \"브랜치 변경분 리뷰해줘\", \"PR 검토해줘\" — 또는 <code>/android-review:review</code>"},
+      {k:"step", t:"대상 범위를 정합니다", d:"Kotlin·Gradle·Manifest·proguard·테스트를 보고, build·generated·kapt 산출물은 뺍니다."},
+      {k:"step", t:"상태 관리 트랙을 확인합니다", d:"주변 화면이 StateFlow 직접인지 Orbit MVI인지 보고, 한 화면에서 섞였을 때만 지적합니다."},
+      {k:"branch", t:"AGP·R8·targetSdk·intent 보안·Play 정책이 걸린 변경인가?", items:[
+        {v:"yes", t:"예", d:"<code>android skills list</code>로 Google 공식 스킬을 찾아 저장소 밖 임시 폴더에 받아 읽습니다."},
+        {v:"no", t:"아니오 · CLI 없음", d:"이 단계를 건너뜁니다."}]},
+      {k:"step", t:"우선순위대로 검토합니다", d:"정확성 → 회귀 위험 → 범위 이탈 → 보안 → 테스트 누락. 주변 코드와 같은 스타일은 지적하지 않습니다."},
+      {k:"end", t:"심각도 순으로 보고합니다", d:"파일·라인을 함께 적습니다. 문제가 없으면 \"큰 이슈 없음\"과 남은 리스크만 씁니다. <strong>요청하기 전에는 코드를 고치지 않습니다.</strong>"}]},
+    en: { kind:"Skill · Android · Compose", sum:"Ask for a review and the skill loads, reads the diff in priority order, and explains. It never edits your code.", steps:[
+      {k:"cmd", t:"Install", code:"claude plugin install android-review@ahn-cc-kit", d:"If the <code>android</code> CLI is present, Google's official skills are consulted too (optional)."},
+      {k:"ask", t:"Ask for a review", d:"\"Review this code\", \"review my branch\", \"check this PR\" — or <code>/android-review:review</code>"},
+      {k:"step", t:"Scope the change", d:"Kotlin, Gradle, Manifest, proguard and tests are in; build, generated and kapt output are out."},
+      {k:"step", t:"Identify the state-management track", d:"Plain StateFlow or Orbit MVI, whichever neighbouring screens use. Mixing both on one screen is flagged."},
+      {k:"branch", t:"Does it touch AGP, R8, targetSdk, intent security or Play policy?", items:[
+        {v:"yes", t:"Yes", d:"Find Google's official skill with <code>android skills list</code>, fetch it into a temp folder outside the repo, and read it."},
+        {v:"no", t:"No · no CLI", d:"Skip this step."}]},
+      {k:"step", t:"Review in priority order", d:"Correctness → regression risk → scope creep → security → missing tests. Style that matches the surrounding code is left alone."},
+      {k:"end", t:"Report by severity", d:"With file and line. If nothing is wrong it says so and lists only residual risk. <strong>No code changes unless you ask.</strong>"}]}
+  },
+  "android-guard": {
+    ko: { kind:"훅 6 · Android · Gradle", sum:"설치하면 끝입니다. 부를 필요 없이 Claude가 도구를 쓸 때마다 하네스가 훅을 돌립니다.", steps:[
+      {k:"cmd", t:"설치", code:"claude plugin install android-guard@ahn-cc-kit --scope local", d:"필요: <code>bash</code>, <code>jq</code>. 원하는 저장소에서만 켜려면 범위를 지정합니다."},
+      {k:"step", t:"세션이 시작됩니다", d:"<code>deps-check</code>가 <code>jq</code>를 확인하고 없으면 알립니다. jq가 없으면 아무것도 막지 못합니다."},
+      {k:"step", t:"Claude가 도구를 호출합니다", d:"Read · Edit · Write · Grep · Bash"},
+      {k:"step", t:"실행 전에 PreToolUse 훅 4종이 판정합니다", d:"<code>signing-secrets</code> 서명 파일 접근 · <code>gradle-wrapper</code> wrapper 변조 · <code>gradle-cache</code> <code>~/.gradle/caches</code> 삭제 · <code>signing-literal</code> 서명 password 평문"},
+      {k:"branch", t:"되돌리기 비싼 행동인가?", items:[
+        {v:"block", t:"차단", d:"실행되지 않습니다(exit 2). 이유와 대안이 Claude에게 전달됩니다."},
+        {v:"pass", t:"통과", d:"그대로 실행됩니다."}]},
+      {k:"step", t:"실행 뒤 PostToolUse 훅 2종이 봅니다", d:"<code>unsigned-release-check</code> 서명 없이 성공한 release 빌드 · <code>manifest-risk-check</code> 새로 추가된 <code>exported=\"true\"</code> 등"},
+      {k:"branch", t:"알릴 것이 있나?", items:[
+        {v:"warn", t:"경고", d:"막지 않고 알립니다."},
+        {v:"pass", t:"조용", d:"아무 말도 하지 않습니다."}]},
+      {k:"end", t:"끄려면", code:"ANDROID_GUARD_DISABLE_GRADLE_CACHE=1 claude", d:"훅마다 환경 변수 하나로 끕니다. 끈 훅은 위험한 경우까지 통과시킵니다."}]},
+    en: { kind:"6 hooks · Android · Gradle", sum:"Install it and you're done. Nothing to call — the harness runs the hooks every time Claude uses a tool.", steps:[
+      {k:"cmd", t:"Install", code:"claude plugin install android-guard@ahn-cc-kit --scope local", d:"Needs <code>bash</code> and <code>jq</code>. Pick a scope to enable it only where you want."},
+      {k:"step", t:"Session starts", d:"<code>deps-check</code> looks for <code>jq</code> and tells you if it's missing. Without jq nothing is blocked."},
+      {k:"step", t:"Claude calls a tool", d:"Read · Edit · Write · Grep · Bash"},
+      {k:"step", t:"Four PreToolUse hooks decide first", d:"<code>signing-secrets</code> signing files · <code>gradle-wrapper</code> wrapper tampering · <code>gradle-cache</code> deleting <code>~/.gradle/caches</code> · <code>signing-literal</code> plaintext signing passwords"},
+      {k:"branch", t:"Expensive to undo?", items:[
+        {v:"block", t:"Block", d:"It never runs (exit 2). The reason and an alternative go back to Claude."},
+        {v:"pass", t:"Allow", d:"Runs as is."}]},
+      {k:"step", t:"Two PostToolUse hooks look afterwards", d:"<code>unsigned-release-check</code> a release build that succeeded unsigned · <code>manifest-risk-check</code> newly added <code>exported=\"true\"</code> and friends"},
+      {k:"branch", t:"Anything to report?", items:[
+        {v:"warn", t:"Warn", d:"Tells you without blocking."},
+        {v:"pass", t:"Quiet", d:"Says nothing."}]},
+      {k:"end", t:"Turning one off", code:"ANDROID_GUARD_DISABLE_GRADLE_CACHE=1 claude", d:"One environment variable per hook. A disabled hook lets even the dangerous cases through."}]}
+  },
+  "git-guard": {
+    ko: { kind:"훅 3 · 모든 저장소", sum:"설치하면 끝입니다. Claude가 Bash로 git 명령을 실행하려 할 때마다 판정합니다.", steps:[
+      {k:"cmd", t:"설치", code:"claude plugin install git-guard@ahn-cc-kit --scope local", d:"필요: <code>bash</code>, <code>jq</code>, <code>git</code>."},
+      {k:"step", t:"세션이 시작됩니다", d:"<code>deps-check</code>가 <code>jq</code>를 확인하고 없으면 알립니다."},
+      {k:"step", t:"Claude가 Bash 명령을 실행하려 합니다"},
+      {k:"step", t:"명령을 다듬습니다", d:"<code>\\</code> 줄 잇기를 합치고, heredoc 본문과 따옴표 안 글자를 지운 뒤, <code>&&</code>·<code>;</code>·<code>|</code>·줄바꿈으로 나눠 명령마다 봅니다. 커밋 메시지 속 <code>git push</code>는 명령이 아닙니다."},
+      {k:"step", t:"훅 3종이 판정합니다", d:"<code>protected-branch</code> 보호 브랜치 직접 push(인자 없는 <code>git push</code>는 실제 목적지를 읽음) · <code>force-push</code> <code>--force</code>와 <code>+refspec</code> · <code>destructive-git</code> reflog로 복구되지 않는 명령"},
+      {k:"branch", t:"되돌리기 어려운가?", items:[
+        {v:"block", t:"차단", d:"<code>git push origin main</code>, <code>--force</code>, <code>reset --hard</code>, <code>clean -fd</code>, <code>branch -D</code>"},
+        {v:"pass", t:"통과", d:"<code>--force-with-lease</code>, <code>git restore 파일</code>, <code>clean -nd</code>, <code>branch -d</code>, <code>reset --soft</code>"}]},
+      {k:"end", t:"보호 목록 바꾸기 · 끄기", code:"GIT_GUARD_PROTECTED_BRANCHES=\"main,release/*,hotfix/*\" claude", d:"기본 보호 목록은 <code>main,master,release/*</code>입니다. 훅마다 환경 변수로 끌 수 있습니다."}]},
+    en: { kind:"3 hooks · Any repo", sum:"Install it and you're done. Every time Claude is about to run a git command through Bash, it gets judged.", steps:[
+      {k:"cmd", t:"Install", code:"claude plugin install git-guard@ahn-cc-kit --scope local", d:"Needs <code>bash</code>, <code>jq</code> and <code>git</code>."},
+      {k:"step", t:"Session starts", d:"<code>deps-check</code> looks for <code>jq</code> and tells you if it's missing."},
+      {k:"step", t:"Claude is about to run a Bash command"},
+      {k:"step", t:"The command is normalised", d:"<code>\\</code> continuations are joined, heredoc bodies and quoted text are dropped, then it is split on <code>&&</code>, <code>;</code>, <code>|</code> and newlines and each command is judged. A <code>git push</code> inside a commit message is not a command."},
+      {k:"step", t:"Three hooks decide", d:"<code>protected-branch</code> direct pushes to protected branches (a bare <code>git push</code> reads the real destination) · <code>force-push</code> <code>--force</code> and <code>+refspec</code> · <code>destructive-git</code> commands reflog can't undo"},
+      {k:"branch", t:"Hard to undo?", items:[
+        {v:"block", t:"Block", d:"<code>git push origin main</code>, <code>--force</code>, <code>reset --hard</code>, <code>clean -fd</code>, <code>branch -D</code>"},
+        {v:"pass", t:"Allow", d:"<code>--force-with-lease</code>, <code>git restore &lt;file&gt;</code>, <code>clean -nd</code>, <code>branch -d</code>, <code>reset --soft</code>"}]},
+      {k:"end", t:"Changing the list · turning off", code:"GIT_GUARD_PROTECTED_BRANCHES=\"main,release/*,hotfix/*\" claude", d:"The default protected list is <code>main,master,release/*</code>. Each hook has its own off switch."}]}
+  },
+  "android-audit": {
+    ko: { kind:"스킬 1 · Android · Gradle", sum:"훅이 앞으로의 유입을 막는다면, 이건 이미 저장소에 들어와 있는 것을 찾습니다. 위치만 보고하고 고치지 않습니다.", steps:[
+      {k:"cmd", t:"설치", code:"claude plugin install android-audit@ahn-cc-kit", d:"필요: <code>bash</code>, <code>git</code>."},
+      {k:"ask", t:"감사를 요청합니다", d:"\"시크릿 검사해줘\", \"커밋된 키스토어 있는지 봐줘\", \"보안 감사해줘\" — 또는 <code>/android-audit:audit</code>"},
+      {k:"step", t:"Claude가 감사 도구를 실행합니다", code:"android-audit\nandroid-audit ~/work/app --history", d:"<code>--history</code>를 붙이면 히스토리까지 봅니다(느립니다)."},
+      {k:"branch", t:"Gradle 프로젝트인가?", items:[
+        {v:"yes", t:"예", d:"추적 서명 파일, 평문 password, <code>.gitignore</code> 규칙, Gradle 배포본 출처, Manifest 플래그를 모두 봅니다."},
+        {v:"no", t:"아니오", d:"추적 파일 검사만 하고 안드로이드 항목은 건너뜁니다."}]},
+      {k:"branch", t:"종료 코드", items:[
+        {v:"pass", t:"0", d:"발견 없음"},
+        {v:"block", t:"1", d:"발견 있음 — CI에 걸면 실패합니다"},
+        {v:"warn", t:"2", d:"경로가 없거나 git 저장소가 아님"}]},
+      {k:"step", t:"위치만 보고합니다", d:"파일과 줄 번호만 나옵니다. 값은 출력하지도, 채팅에 옮기지도 않습니다."},
+      {k:"end", t:"고치지 않습니다 — 높음이 나오면 이 순서로", d:"① 키 회전 → ② 새 값은 CI 변수에 → ③ 추적 제외와 <code>.gitignore</code> → ④ 히스토리 정리는 사용자가 결정합니다."}]},
+    en: { kind:"1 skill · Android · Gradle", sum:"The hooks stop new problems coming in; this finds the ones already in the repo. It reports locations and fixes nothing.", steps:[
+      {k:"cmd", t:"Install", code:"claude plugin install android-audit@ahn-cc-kit", d:"Needs <code>bash</code> and <code>git</code>."},
+      {k:"ask", t:"Ask for an audit", d:"\"Scan for secrets\", \"is a keystore committed?\", \"run a security audit\" — or <code>/android-audit:audit</code>"},
+      {k:"step", t:"Claude runs the audit tool", code:"android-audit\nandroid-audit ~/work/app --history", d:"<code>--history</code> also walks history (slow)."},
+      {k:"branch", t:"Is it a Gradle project?", items:[
+        {v:"yes", t:"Yes", d:"Tracked signing files, plaintext passwords, <code>.gitignore</code> rules, Gradle distribution source and Manifest flags."},
+        {v:"no", t:"No", d:"Tracked-file check only; Android items are skipped."}]},
+      {k:"branch", t:"Exit code", items:[
+        {v:"pass", t:"0", d:"Nothing found"},
+        {v:"block", t:"1", d:"Findings — fails a CI job"},
+        {v:"warn", t:"2", d:"Path missing or not a git repo"}]},
+      {k:"step", t:"Locations only", d:"File and line numbers. Values are never printed or pasted into chat."},
+      {k:"end", t:"It doesn't fix — for a HIGH finding, in order", d:"① Rotate the key → ② put the new value in CI variables → ③ untrack it and add it to <code>.gitignore</code> → ④ rewriting history is your call."}]}
+  },
+  "maestro-e2e": {
+    ko: { kind:"스킬 2 · 훅 1 · Android · iOS", sum:"도입은 4단계, 단계마다 PR 하나입니다. 도입이 끝나면 PR마다 CI smoke가 돌고, 화면 작업은 Maestro 결과가 있어야 훅이 마치게 둡니다.", steps:[
+      {k:"cmd", t:"설치", code:"claude plugin install maestro-e2e@ahn-cc-kit --scope project", d:"필요: Maestro CLI(2.1.0 기준), Java 17, Android는 <code>adb</code>, iOS는 Xcode. 팀이 같이 쓰므로 project 범위로 넣습니다(팀원 설치는 바로 아래)."},
+      {k:"ask", t:"도입을 요청합니다", d:"\"마에스트로 도입해줘\" — 또는 <code>/maestro-e2e:setup</code>"},
+      {k:"step", t:"시작 전에 확인합니다", d:"플랫폼, 테스트를 막는 것(광고 동의·광고·트래킹 SDK·온보딩), smoke/release로 나눌 화면, CI와 KVM, 연결된 기기를 표로 보여 줍니다."},
+      {k:"phase", t:"1단계 · PR"},
+      {k:"step", t:"앱을 테스트할 수 있게", d:"이미 붙은 id를 먼저 쓰고, 없는 곳만 위치와 이름을 제안한 뒤 붙입니다. <code>UI_TESTING</code> 실행 인자로 막는 것을 끕니다(Android는 debug 빌드에서만)."},
+      {k:"phase", t:"2단계 · PR"},
+      {k:"step", t:"Flow와 MCP", code:"claude mcp add maestro -- maestro mcp", d:"템플릿을 <code>.maestro/</code>로 복사하고 smoke 2~3개·release 1~2개로 시작합니다. MCP는 local 등록이 기본입니다."},
+      {k:"phase", t:"3단계 · PR"},
+      {k:"branch", t:"CI에서 에뮬레이터를 띄울 수 있나?", items:[
+        {v:"pass", t:"예", d:"PR마다 smoke를 돌리는 job을 붙이고, 두 번 이상 통과하는지 봅니다."},
+        {v:"warn", t:"아니오 (KVM 없는 GitLab 등)", d:"관문이 없습니다. 러너·Maestro Cloud로 만들지, 당분간 릴리스 전 수동 실행으로 갈지 사용자가 정합니다."}]},
+      {k:"phase", t:"4단계 · PR"},
+      {k:"step", t:"릴리스 관문", d:"릴리스 빌드·업로드 job이 <code>e2e_smoke</code>를 기다립니다. release Flow는 태그 커밋의 debug 빌드로 실기기에서 돌립니다. 릴리스 빌드에는 Maestro를 돌리지 않습니다."},
+      {k:"phase", t:"도입 후"},
+      {k:"step", t:"PR마다 CI smoke가 자동으로 돕니다", d:"팀 공통 관문입니다."},
+      {k:"step", t:"화면 작업은 결과가 있어야 마칩니다", d:"이번 작업에서 화면 코드(<code>@Composable</code>, SwiftUI <code>View</code>)가 바뀌었으면, 바꾼 뒤에 만든 Maestro JUnit 리포트나 건너뛴 이유가 있어야 Stop 훅이 마치게 둡니다. \"돌렸습니다\"라는 보고는 증거가 아닙니다. 미리 고쳐 둔 파일만 있으면 확인하지 않고, 같은 턴에 세 번까지만 막습니다."},
+      {k:"branch", t:"훅이 막으면", items:[
+        {v:"pass", t:"화면을 바꿨으면", d:"바꾼 플랫폼에서 smoke와 release를 돌려 JUnit 리포트를 남깁니다. 실패하면 Flow·앱·환경을 판정하고 고쳐 다시 돌립니다."},
+        {v:"warn", t:"못 돌리면", d:"기기나 넘길 변수가 없으면 이유 한 줄을 남기고 건너뜁니다. 훅이 그 이유를 사용자에게 그대로 보여 줍니다."},
+        {v:"info", t:"새 화면이면", d:"Flow를 만들지 판단해 권하는 방법과 이유를 붙여 묻습니다. 답을 받기 전에는 만들지 않습니다."}]},
+      {k:"step", t:"id는 그 화면을 고치는 PR에서 붙입니다", d:"도입 뒤에는 각자 화면 작업 PR에서 그 화면의 id를 붙입니다. 붙이기 전에 저장소의 id 표를 보고, 같은 PR에서 표도 고칩니다. 이름이 갈라지면 머지 충돌 없이 Flow만 조용히 깨지기 때문입니다."},
+      {k:"branch", t:"그 밖에는 요청할 때", items:[
+        {v:"info", t:"\"이 화면 플로우 만들어줘\"", d:"만들지부터 판단 → 기존 id 확인 → 작성 → 처음부터 두 번 통과"},
+        {v:"info", t:"\"마에스트로 돌려줘\"", d:"debug 빌드 설치 → 실행. 넘길 변수가 없는 Flow는 건너뜁니다"},
+        {v:"info", t:"\"플로우 리뷰해줘\"", d:"체크리스트로 보고만 합니다"},
+        {v:"info", t:"\"Maestro 테스트 왜 실패해\"", d:"Flow · 앱 · 환경 중 하나로 판정하고 근거와 조치를 적습니다"}]}]},
+    en: { kind:"2 skills · 1 hook · Android · iOS", sum:"Adoption is four steps, one PR each. Afterwards CI runs smoke on every PR, and a hook won't let Claude finish screen work until a Maestro result exists.", steps:[
+      {k:"cmd", t:"Install", code:"claude plugin install maestro-e2e@ahn-cc-kit --scope project", d:"Needs the Maestro CLI (2.1.0), Java 17, <code>adb</code> for Android and Xcode for iOS. Project scope, since the team shares it (teammates' install is right below)."},
+      {k:"ask", t:"Ask to set it up", d:"\"Set up Maestro\" — or <code>/maestro-e2e:setup</code>"},
+      {k:"step", t:"Check before starting", d:"Platforms, what blocks tests (ad consent, ads, tracking SDKs, onboarding), which screens are smoke vs release, CI and KVM, connected devices — shown as a table."},
+      {k:"phase", t:"Step 1 · PR"},
+      {k:"step", t:"Make the app testable", d:"Reuse ids that already exist; propose locations and names before adding the rest. A <code>UI_TESTING</code> launch argument switches off the blockers (debug builds only on Android)."},
+      {k:"phase", t:"Step 2 · PR"},
+      {k:"step", t:"Flows and MCP", code:"claude mcp add maestro -- maestro mcp", d:"Copy the templates into <code>.maestro/</code> and start with 2–3 smoke and 1–2 release flows. MCP is registered at local scope by default."},
+      {k:"phase", t:"Step 3 · PR"},
+      {k:"branch", t:"Can CI start an emulator?", items:[
+        {v:"pass", t:"Yes", d:"Add a job that runs smoke on every PR and make sure it passes at least twice."},
+        {v:"warn", t:"No (e.g. GitLab without KVM)", d:"There is no gate. You decide: build one with a runner or Maestro Cloud, or run by hand before releases for now."}]},
+      {k:"phase", t:"Step 4 · PR"},
+      {k:"step", t:"Release gate", d:"Release build and upload jobs wait for <code>e2e_smoke</code>. Release flows run on a real device against the tagged commit's debug build. Maestro never runs on release builds."},
+      {k:"phase", t:"After adoption"},
+      {k:"step", t:"CI smoke runs on every PR", d:"That is the team gate."},
+      {k:"step", t:"Screen work ends only with a result", d:"If this turn changed screen code (<code>@Composable</code>, SwiftUI <code>View</code>), a Stop hook lets Claude finish only once a Maestro JUnit report or a skip reason newer than the change exists. Saying \"I ran it\" is not evidence. Files you had already edited beforehand aren't checked, and it blocks at most three times a turn."},
+      {k:"branch", t:"When the hook blocks", items:[
+        {v:"pass", t:"Screen changed", d:"Run smoke and release on the changed platform and save the JUnit report. On failure, triage flow, app or environment, fix, and run again."},
+        {v:"warn", t:"Can't run", d:"With no device or no way to supply a flow's variables, leave a one-line reason and skip. The hook shows that reason to you as is."},
+        {v:"info", t:"New screen", d:"Decide whether it needs a flow and ask, with a recommendation and the reason. Nothing is created before you answer."}]},
+      {k:"step", t:"Add ids in the PR that touches the screen", d:"After adoption, each person adds a screen's ids in the PR that changes that screen. Check the repo's id table first and update it in the same PR — diverging names don't conflict at merge, they just quietly break flows."},
+      {k:"branch", t:"Everything else, on request", items:[
+        {v:"info", t:"\"Add a flow for this screen\"", d:"Decide whether it needs one → reuse ids → write → pass twice from scratch"},
+        {v:"info", t:"\"Run Maestro\"", d:"Install the debug build → run. Flows whose variables can't be supplied are skipped"},
+        {v:"info", t:"\"Review the flows\"", d:"Reports against the checklist; no edits"},
+        {v:"info", t:"\"Why is Maestro failing?\"", d:"Classifies it as flow, app or environment, with evidence and a fix"}]}]}
+  },
+  "explain-diff": {
+    ko: { kind:"스킬 1 · 모든 저장소", sum:"변경이 맞는지 판정하지 않고 이해를 돕습니다. 배경·직관·코드·퀴즈가 들어간 HTML 한 장을 만듭니다.", steps:[
+      {k:"cmd", t:"설치", code:"claude plugin install explain-diff@ahn-cc-kit", d:"필요한 것은 없습니다. PR을 대상으로 하려면 <code>gh</code>가 있으면 편합니다."},
+      {k:"ask", t:"설명을 요청합니다", d:"\"이 PR 설명해줘\", \"이 브랜치에서 뭐가 바뀐 건지 풀어줘\" — 또는 <code>/explain-diff:explain-diff</code>"},
+      {k:"step", t:"diff와 주변 코드를 읽습니다", d:"<code>gh pr diff</code>나 <code>git diff</code>로 변경을 얻고, 바뀐 코드를 부르는 쪽과 테스트·문서까지 읽어 배경을 씁니다."},
+      {k:"step", t:"한 페이지로 씁니다", d:"배경(처음 보는 사람용은 접힘) → 직관(예시 데이터와 그림) → 코드(이해하기 쉬운 순서로 묶음) → 퀴즈 5문항. 보기를 고르면 정답 여부와 이유가 바로 나옵니다."},
+      {k:"step", t:"저장하기 전에 점검합니다", d:"코드 블록 줄바꿈, 문항마다 정답 하나, 외부 리소스 없음, 비밀값 없음, 날짜로 시작하는 파일명."},
+      {k:"branch", t:"비공개 페이지 게시 도구가 있나?", items:[
+        {v:"yes", t:"예", d:"파일과 함께 비공개 링크를 줍니다. 공개로 게시하지는 않습니다."},
+        {v:"no", t:"아니오", d:"<code>~/explain-diff/</code>(또는 <code>EXPLAIN_DIFF_DIR</code>)에 저장한 파일 경로와 여는 명령을 줍니다."}]},
+      {k:"end", t:"코드는 바꾸지 않습니다", d:"변경이 맞는지 보려면 리뷰 스킬을 씁니다. 이 스킬은 읽는 사람이 이해했는지 퀴즈로 스스로 확인하게 합니다."}]},
+    en: { kind:"1 skill · Any repo", sum:"It doesn't judge whether a change is right; it helps you understand it. One HTML page with background, intuition, code and a quiz.", steps:[
+      {k:"cmd", t:"Install", code:"claude plugin install explain-diff@ahn-cc-kit", d:"Nothing else needed. <code>gh</code> helps when the target is a PR."},
+      {k:"ask", t:"Ask for an explanation", d:"\"Explain this PR\", \"walk me through what changed on this branch\" — or <code>/explain-diff:explain-diff</code>"},
+      {k:"step", t:"It reads the diff and the code around it", d:"Gets the change with <code>gh pr diff</code> or <code>git diff</code>, then reads the callers, callees, tests and docs to write the background."},
+      {k:"step", t:"It writes one page", d:"Background (the beginner part folded) → intuition (toy data and figures) → code (changes grouped in a readable order) → five questions. Picking an answer shows right or wrong and why."},
+      {k:"step", t:"It checks before saving", d:"Line breaks in code blocks, exactly one right answer per question, no external resources, no secrets, a filename that starts with the date."},
+      {k:"branch", t:"Is there a private publishing tool?", items:[
+        {v:"yes", t:"Yes", d:"You get a private link along with the file. It never publishes publicly."},
+        {v:"no", t:"No", d:"You get the path in <code>~/explain-diff/</code> (or <code>EXPLAIN_DIFF_DIR</code>) and a command to open it."}]},
+      {k:"end", t:"It doesn't touch your code", d:"Use a review skill to judge a change. This one lets the reader check their own understanding with the quiz."}]}
+  },
+  "agent-orchestrator": {
+    ko: { kind:"스킬 1 · 모든 저장소", sum:"계획과 구현과 리뷰를 서로 다른 상대에게 갈라 맡깁니다. 자기가 쓴 것을 자기가 검사하면 통과시키기 때문입니다.", steps:[
+      {k:"cmd", t:"설치", code:"claude plugin install agent-orchestrator@ahn-cc-kit", d:"필요: <code>bash</code>, <code>git</code>. 넘길 상대(다른 에이전트 CLI)와 결과를 기계가 판정할 수단(테스트·빌드·린트)이 있어야 값이 납니다."},
+      {k:"ask", t:"왕복을 요청합니다", d:"\"코덱스에 넘겨줘\", \"다른 에이전트로 구현해줘\", \"교차 리뷰해줘\" — 또는 <code>/agent-orchestrator:orchestrate</code>"},
+      {k:"branch", t:"파이썬 런타임 <code>orch</code>가 있나?", items:[
+        {v:"pass", t:"예", d:"<code>orch init</code> → <code>run</code> → <code>approve</code> → <code>run</code> → <code>verify</code>. 상태 저장, 역할별 제한 시간, 스냅샷, 범위 검사를 기계가 돌려 순서를 틀릴 자리가 없습니다. <code>orch stats</code>로 어느 역할이 얼마를 쓰는지 봅니다."},
+        {v:"info", t:"아니오", d:"아래 절차를 손으로 따릅니다. 둘은 같은 참조 문서를 읽고 같은 일을 합니다."}]},
+      {k:"step", t:"계획을 씁니다", d:"건드릴 파일과 검증 명령까지 정해진 형식으로 적습니다. 구현자는 대화 맥락 없이 <strong>이 파일만 읽고</strong> 일합니다."},
+      {k:"step", t:"사람이 승인합니다", d:"설계 결정이 남아 있으면 여기서 묻습니다. <strong>승인은 대신 누르지 않습니다</strong> — 자율 모드에서도 이 자리에 섭니다."},
+      {k:"step", t:"스냅샷을 찍고 구현을 넘깁니다", code:"scope-guard.sh snapshot .orchestrate/snapshot.txt", d:"계획 파일 경로를 주고 그것을 읽게 합니다. 커밋·브랜치·푸시는 금지로 적어 넘깁니다."},
+      {k:"branch", t:"계획이 허용한 파일만 바뀌었나?", items:[
+        {v:"pass", t:"예", d:"교차 리뷰로 넘어갑니다."},
+        {v:"block", t:"아니오", d:"<strong>리뷰로 보내지 않고 되돌립니다.</strong> untracked 파일 수정도 내용 해시로 잡습니다. 아무것도 안 바뀌어도 위반입니다."}]},
+      {k:"step", t:"다른 세션에서 교차 리뷰를 받습니다", d:"브리프에서 <strong>구현자의 결론을 뺍니다.</strong> 이 한 줄이 리뷰 품질을 가릅니다. 리뷰어는 읽기 전용이라 검증 명령 출력을 함께 받고, 코드는 고치지 않습니다."},
+      {k:"step", t:"지적을 추려 수정 계획을 씁니다", d:"전부 반영이 기본값이 아닙니다. 빼는 이유를 적습니다. 수정 계획의 「건드릴 파일」은 원 계획과 <strong>합집합</strong>으로 범위에 더해집니다."},
+      {k:"end", t:"직접 검증합니다", d:"테스트·린트를 손으로 돌리고 지적이 실제로 반영됐는지 파일에서 확인합니다. 산출물은 <code>.orchestrate/</code>에 두고 <code>.git/info/exclude</code>에 넣어 <strong>팀 저장소 파일을 하나도 고치지 않습니다.</strong>"}]},
+    en: { kind:"1 skill · Any repo", sum:"Planning, implementation and review go to different parties. Whoever wrote something passes it when they check it themselves.", steps:[
+      {k:"cmd", t:"Install", code:"claude plugin install agent-orchestrator@ahn-cc-kit", d:"Needs <code>bash</code> and <code>git</code>. It pays off when you have someone to hand work to (another agent CLI) and a machine verdict — tests, build, lint."},
+      {k:"ask", t:"Ask for a round trip", d:"\"Hand this to Codex\", \"implement it with another agent\", \"cross-review this\" — or <code>/agent-orchestrator:orchestrate</code>"},
+      {k:"branch", t:"Is the <code>orch</code> Python runtime installed?", items:[
+        {v:"pass", t:"Yes", d:"<code>orch init</code> → <code>run</code> → <code>approve</code> → <code>run</code> → <code>verify</code>. State, per-role timeouts, the snapshot and the scope check are machine-driven, so the order can't go wrong. <code>orch stats</code> shows what each role costs."},
+        {v:"info", t:"No", d:"Follow the steps below by hand. Both read the same reference documents and do the same thing."}]},
+      {k:"step", t:"Write the plan", d:"In a fixed format, down to the files it may touch and the verification commands. The implementer works from <strong>that file alone</strong>, with none of this conversation."},
+      {k:"step", t:"Get human approval", d:"Open design decisions are asked here. <strong>Approval is never clicked for you</strong> — even in autonomous mode it stops at this point."},
+      {k:"step", t:"Snapshot, then hand off the implementation", code:"scope-guard.sh snapshot .orchestrate/snapshot.txt", d:"Give the plan's path and have it read. The hand-off prompt forbids commits, branches and pushes."},
+      {k:"branch", t:"Did only the planned files change?", items:[
+        {v:"pass", t:"Yes", d:"On to the cross-review."},
+        {v:"block", t:"No", d:"<strong>It doesn't go to review; it gets reverted.</strong> Edits to untracked files are caught by content hash. Nothing changed at all is a violation too."}]},
+      {k:"step", t:"Cross-review in a separate session", d:"The brief <strong>omits the implementer's conclusion.</strong> That one line decides the review's quality. The reviewer is read-only, so it receives the verification output, and it never edits code."},
+      {k:"step", t:"Pick which findings to act on", d:"Acting on all of them is not the default — write down why one is left out. The fix plan's own file list is added to the scope as a <strong>union</strong> with the original plan."},
+      {k:"end", t:"Verify it yourself", d:"Run the tests and lint by hand and check in the files that the findings were really addressed. Artifacts live in <code>.orchestrate/</code> and go into <code>.git/info/exclude</code>, so <strong>not one team repository file is touched.</strong>"}]}
+  },
+  "ui-contract": {
+    ko: { kind:"스킬 2 · 모바일 UI", sum:"코드를 쓰기 전에 수치를 먼저 고정합니다. 목표는 pixel perfect가 아니라 계약을 지키는 것입니다.", steps:[
+      {k:"cmd", t:"설치", code:"claude plugin install ui-contract@ahn-cc-kit", d:"필요한 것은 없습니다. Figma·Zeplin MCP가 붙어 있으면 layout 데이터를 직접 읽고, 없으면 사람이 준 값으로 동작합니다."},
+      {k:"ask", t:"수치 추출을 요청합니다", d:"\"이 피그마 화면 구현해줘\", \"디자인 토큰 정리해줘\", \"제플린 보고 작업해줘\" — 또는 <code>/ui-contract:extract</code>"},
+      {k:"branch", t:"무엇을 갖고 있나?", items:[
+        {v:"pass", t:"디자인 MCP", d:"frame 크기, Auto Layout 방향·gap·padding, fixed/hug/fill, 텍스트 스타일, 색 변수, radius, shadow를 직접 읽습니다."},
+        {v:"warn", t:"Dev Mode 복사값·스펙 문서", d:"온 값만 채우고 나머지는 <code>null</code>로 둡니다. <strong>CSS로 복사</strong>하면 한 번에 가장 많이 옵니다."},
+        {v:"block", t:"스크린샷뿐", d:"<strong>계약 파일을 만들지 않습니다.</strong> 추측에 계약의 형식을 입히면 나중에 읽는 사람이 측정값과 구별할 수 없습니다. 디자인 데이터를 요청합니다."}]},
+      {k:"step", t:"계약 파일 넷을 씁니다", code:".ui-contract/<화면이름>/\n├── layout-contract.json\n├── design-tokens.json\n├── component-map.md\n└── ambiguity-report.md", d:"<code>layout-contract.json</code>의 모든 숫자에는 출처가 있어야 합니다. 모르면 <code>null</code>로 두고 <code>unresolved</code>에 적습니다. <strong>이 단계에서는 코드를 쓰지 않습니다.</strong>"},
+      {k:"step", t:"애매한 것은 사람이 답합니다", d:"Figma는 17px인데 토큰에는 16과 18만 있는 것 같은 항목은 반드시 생깁니다. 조용히 가까운 값을 고르면 디자이너 리뷰에서 터집니다."},
+      {k:"ask", t:"계약대로 구현을 요청합니다", d:"\"계약대로 구현해줘\" — 또는 <code>/ui-contract:implement</code>. \"맞는지 봐 달라\"면 <strong>검증만 하고 코드를 고치지 않습니다.</strong>"},
+      {k:"step", t:"계약에 있는 수치만 씁니다", d:"크기·padding·gap·radius는 <code>layout-contract.json</code>의 숫자를 그대로, 폰트·색·shadow는 <code>design-tokens.json</code>이 가리키는 코드 토큰으로. <strong>어느 쪽에도 없는 숫자를 쓰면 위반입니다.</strong> 새 토큰·새 컴포넌트는 만들지 않고 멈춥니다. 답 안 받은 항목은 그 부분을 남겨 둡니다."},
+      {k:"branch", t:"화면을 띄워 봤나?", items:[
+        {v:"pass", t:"예", d:"허용 오차 안에서 통과하는지 봅니다. 스크린샷은 검증용이지 수치의 출처가 아닙니다."},
+        {v:"warn", t:"아니오", d:"환경 문제인지 화면 문제인지 먼저 가릅니다. 기기가 없어 못 본 것은 불통과가 아니라 <strong>미확인</strong>이고, 그 자리의 코드를 고치지 않습니다."}]},
+      {k:"end", t:"확인한 것과 못 한 것을 가려 보고합니다", d:"바뀐 파일, 계약에 없어서 새로 넣은 수치(있으면 전부), 쓴 토큰과 매핑한 컴포넌트, 남은 불일치. 스크린샷 없이 \"디자인과 일치한다\"고 적지 않습니다. <strong>리뷰는 구현한 쪽이 하지 않습니다.</strong>"}]},
+    en: { kind:"2 skills · Mobile UI", sum:"The numbers are pinned before any code is written. The goal is not pixel perfect; it is matching the contract.", steps:[
+      {k:"cmd", t:"Install", code:"claude plugin install ui-contract@ahn-cc-kit", d:"Nothing else needed. With a Figma or Zeplin MCP it reads layout data directly; without one it works from the values you supply."},
+      {k:"ask", t:"Ask for the extraction", d:"\"Build this Figma screen\", \"collect the design tokens\", \"work from Zeplin\" — or <code>/ui-contract:extract</code>"},
+      {k:"branch", t:"What do you have?", items:[
+        {v:"pass", t:"A design MCP", d:"Frame sizes, Auto Layout direction, gap and padding, fixed/hug/fill, text styles, colour variables, radius and shadow are read directly."},
+        {v:"warn", t:"Dev Mode values or a spec", d:"Only what arrived is filled in; the rest stays <code>null</code>. <strong>Copy as CSS</strong> brings the most in one go."},
+        {v:"block", t:"Only a screenshot", d:"<strong>No contract file is written.</strong> Dressing a guess in the contract's format makes it indistinguishable from a measurement later. It asks for the design data."}]},
+      {k:"step", t:"Write the four contract files", code:".ui-contract/<screen>/\n├── layout-contract.json\n├── design-tokens.json\n├── component-map.md\n└── ambiguity-report.md", d:"Every number in <code>layout-contract.json</code> needs a source. Unknown ones stay <code>null</code> and go into <code>unresolved</code>. <strong>No code is written in this step.</strong>"},
+      {k:"step", t:"You answer the ambiguities", d:"17px in Figma when the tokens only have 16 and 18 — this always happens. Quietly picking the nearest value blows up in design review."},
+      {k:"ask", t:"Ask for the implementation", d:"\"Build it from the contract\" — or <code>/ui-contract:implement</code>. Asking \"does this match?\" gets <strong>verification only, with no edits.</strong>"},
+      {k:"step", t:"Only contract numbers are used", d:"Sizes, padding, gap and radius come from <code>layout-contract.json</code> as is; fonts, colours and shadows from the code tokens <code>design-tokens.json</code> points to. <strong>A number in neither is a violation.</strong> It stops rather than inventing a token or a component, and leaves unanswered items unbuilt."},
+      {k:"branch", t:"Did the screen actually render?", items:[
+        {v:"pass", t:"Yes", d:"Checked against the tolerance. The screenshot verifies; it is not the source of the numbers."},
+        {v:"warn", t:"No", d:"First tell an environment problem from a screen problem. Not seeing it for lack of a device is <strong>unverified</strong>, not failed, and that code is left alone."}]},
+      {k:"end", t:"Report what was and wasn't verified", d:"Changed files, every number added that the contract didn't have, the tokens used and components mapped, remaining mismatches. It never writes \"matches the design\" without a screenshot. <strong>Whoever implemented it doesn't review it.</strong>"}]}
+  },
+  "ui-polish": {
+    ko: { kind:"스킬 1 · 훅 1 · 모바일 UI", sum:"만듦새만 고치고 제품은 그대로 둡니다. 진단과 아홉 단계는 unslop이 정본이고, 여기서는 모바일과 한국어 보정을 얹습니다.", steps:[
+      {k:"cmd", t:"설치", code:"claude plugin install ui-polish@ahn-cc-kit", d:"필요한 것은 없습니다. 화면을 띄워 보려면 기기나 시뮬레이터가 있어야 하고, 없으면 건너뛰고 건너뛰었다고 보고합니다. 원본 <code>unslop@heydamir</code>이 설치돼 있으면 그 절차를 따릅니다."},
+      {k:"ask", t:"다듬기를 요청합니다", d:"\"디자인 다듬어줘\", \"AI가 만든 티 나\", \"언슬롭 해줘\" — 또는 <code>/ui-polish:polish</code>. 새 화면 파일이 생기면 훅이 먼저 한 줄로 묻습니다."},
+      {k:"step", t:"화면을 띄워 보고 진단합니다", d:"코드만 읽지 않습니다. 찾은 것마다 한 줄, 위치와 함께 적고 <strong>관찰과 해석을 가릅니다</strong> — \"모서리가 16이다\"는 관찰, \"그래서 목록 행과 입력창이 한 덩어리로 보인다\"는 해석."},
+      {k:"branch", t:"얼마나 바꿀까?", items:[
+        {v:"info", t:"징후가 여러 항목에 걸쳐 많다", d:"전체 절차를 돕니다."},
+        {v:"warn", t:"대체로 정돈돼 있다", d:"다듬기 모드 — 진단에서 찾은 것만 고치고 방향은 기존 브랜드에서 가져옵니다. 루트 지침에 이미 디자인 규칙이 있으면 여기서 시작합니다."},
+        {v:"pass", t:"걸리는 게 없다", d:"<strong>그렇다고 말하고 멈춥니다.</strong> 작은 제안 두셋을 값과 함께 낼 뿐입니다. 좋은 화면을 달라 보이게 바꾸는 것은 개선이 아닙니다."}]},
+      {k:"step", t:"방향 다섯 줄을 쓰고 멈춥니다", d:"Product · Character · World · Moments · Signature. <strong>답을 받기 전에는 코드를 고치지 않습니다.</strong> 방향을 나중에 바꾸면 전부 다시 해야 합니다."},
+      {k:"step", t:"아홉 단계로 고칩니다", d:"간격 → 색 → 아이콘 → 문구 → 글자 → 배치 → 디테일 → 비주얼 → 모션. 한 컴포넌트를 끝내고 넘어가지 않고 <strong>같은 항목을 화면 전체에 적용</strong>합니다. 값은 화면 파일이 아니라 디자인 소스와 테마 토큰에서 고칩니다."},
+      {k:"step", t:"지우기 전에 잃는 정보를 봅니다", d:"상태를 알리는 점과 시선만 끄는 배지는 다릅니다. 포커스 표시를 장식으로 오해해 지우면 키보드로 쓰던 사람이 길을 잃습니다. 색을 줄일 때는 그 색이 전하던 뜻을 먼저 적어 봅니다."},
+      {k:"step", t:"한국어 화면은 값을 다시 봅니다", d:"원본의 값은 영문 기준입니다. 제목 굵기를 700에서 500으로 낮추면 영문에서는 단정해지지만 <strong>한글에서는 위계가 사라질 수 있습니다.</strong> 굵기·줄바꿈·줄 높이·문구 길이, 금액 열의 고정폭 숫자, 조사 처리를 따로 봅니다."},
+      {k:"end", t:"다시 띄워 대조하고 보고합니다", d:"방향, 단계마다 바꾼 것, 확인한 것과 확인 못 한 것. 기능·데이터 흐름·정보 구조는 건드리지 않고, 스크린샷 없이 좋아졌다고 쓰지 않으며, 이번 변경으로 지표가 좋아졌다고 말하지 않습니다."}]},
+    en: { kind:"1 skill · 1 hook · Mobile UI", sum:"It fixes the craft and leaves the product alone. The diagnosis and the nine passes come from unslop; this adds the mobile and Korean corrections.", steps:[
+      {k:"cmd", t:"Install", code:"claude plugin install ui-polish@ahn-cc-kit", d:"Nothing else needed. Seeing the screen needs a device or simulator; without one it skips and says it skipped. If <code>unslop@heydamir</code> is installed, that procedure is followed."},
+      {k:"ask", t:"Ask for a polish", d:"\"Polish this design\", \"this looks AI-generated\", \"unslop it\" — or <code>/ui-polish:polish</code>. When a new screen file appears, the hook asks first, in one line."},
+      {k:"step", t:"Run the screen and diagnose it", d:"Not from the code alone. One line per finding with its location, <strong>separating observation from interpretation</strong> — \"the radius is 16\" is an observation; \"so the row and the input read as one block\" is an interpretation."},
+      {k:"branch", t:"How much should change?", items:[
+        {v:"info", t:"Symptoms across many areas", d:"The full procedure."},
+        {v:"warn", t:"Mostly tidy already", d:"Polish mode — only what the diagnosis found, with the direction taken from the existing brand. Design rules already in the root instructions start here."},
+        {v:"pass", t:"Nothing to fix", d:"<strong>It says so and stops</strong>, offering two or three small suggestions with values. Making a good screen look different is not an improvement."}]},
+      {k:"step", t:"Write five lines of direction, then stop", d:"Product · Character · World · Moments · Signature. <strong>No code changes before you answer.</strong> Changing the direction later means doing all of it again."},
+      {k:"step", t:"Fix in nine passes", d:"Spacing → colour → icons → copy → type → layout → detail → visuals → motion. Not one component at a time: <strong>each pass goes across the whole screen.</strong> Values change in the design source and theme tokens, not in the screen file."},
+      {k:"step", t:"Check what is lost before removing it", d:"A dot that reports status is not a badge that just draws the eye. Mistaking a focus ring for decoration strands anyone using the keyboard. Before cutting a colour, write down what that colour was saying."},
+      {k:"step", t:"Korean screens get their own numbers", d:"The original's values are set for English. Dropping a heading from 700 to 500 reads as restraint in English but <strong>can erase the hierarchy in Korean.</strong> Weight, line breaking, line height, copy length, tabular figures in amount columns and particle handling are checked separately."},
+      {k:"end", t:"Run it again, compare, report", d:"The direction, what each pass changed, what was and wasn't verified. Features, data flow and information architecture are left alone, nothing is called better without a screenshot, and it never claims the change moved a metric."}]}
+  }
+};
+
+// 왜 쓰나 · md 파일로 적어 두는 것과 무엇이 다른가. 카드 대화상자의 순서도 위에 둡니다.
+const WHY = {
+  "context-pack": {
+    ko:{why:["작업마다 필요한 코드·규칙·파일 경계·검증 기준을 AI가 작성해 요청과 무관한 변경을 줄입니다.","기존 작업 메모나 오케스트레이터 계획을 정본으로 재사용해 두 벌의 계획이 어긋나지 않게 합니다."],md:["루트 지침에는 짧은 진입 규칙만 두고 프로젝트 안내와 작업별 맥락을 분리합니다.","도입 파일은 프로젝트에 남습니다. 플러그인 업데이트가 복사본을 덮어쓰지 않으며 변경을 검토해 병합합니다."]},
+    en:{why:["The agent prepares relevant code context, boundaries and checks for each task to limit unrelated changes.","Existing notes or orchestrator plans remain authoritative, avoiding conflicting duplicate plans."],md:["Root instructions keep a short entry rule; project references and task-specific context stay separate.","Adopted files stay in the project. Plugin updates do not overwrite them; changes require a reviewed merge."]}
+  },
+  "android-review": {
+    ko: { why:[
+      "리뷰 기준이 사람·세션마다 달라지지 않습니다. 정확성 → 회귀 위험 → 범위 이탈 → 보안 → 테스트 누락 순서와 보고 형식이 고정됩니다.",
+      "일회성 이벤트를 <code>collectLatest</code>로 수집하는 것처럼 Compose·코루틴·Hilt에서 놓치기 쉬운 것을 체크리스트로 봅니다.",
+      "AGP·R8·targetSdk 변경은 직접 조사하기 전에 Google 공식 스킬부터 확인합니다."],
+      md:[
+      "md 파일(CLAUDE.md 등)에 적은 기준은 리뷰하지 않는 세션에서도 매번 컨텍스트를 씁니다. 스킬은 설명(~72 tok)만 올라가 있다가 리뷰할 때 본문을 읽고, 상세 체크리스트는 필요한 절만 읽습니다.",
+      "저장소마다 복사한 md는 따로 낡습니다. 플러그인은 한 곳에서 고치고 <code>update</code> 한 번으로 모든 저장소가 같은 기준을 씁니다.",
+      "기준 자체는 md에도 적을 수 있습니다. 차이는 내용이 아니라 언제 읽히고 어떻게 배포되느냐입니다."]},
+    en: { why:[
+      "Reviews stop varying by person and session: correctness → regression risk → scope creep → security → missing tests, in a fixed report format.",
+      "A checklist for what is easy to miss in Compose, coroutines and Hilt — like collecting one-off events with <code>collectLatest</code>.",
+      "AGP, R8 and targetSdk changes check Google's official skills before any digging."],
+      md:[
+      "Criteria in a markdown file (CLAUDE.md and the like) take context every session, even when nobody is reviewing. A skill keeps only its description (~72 tok) loaded, reads the body when reviewing, and reads only the checklist sections it needs.",
+      "A copy in each repo drifts on its own. The plugin is fixed in one place and one <code>update</code> brings every repo to the same criteria.",
+      "You could write the same criteria in markdown. The difference is when it is read and how it is distributed, not what it says."]}
+  },
+  "android-guard": {
+    ko: { why:[
+      "서명 키 유출, wrapper 변조, Gradle 캐시 삭제처럼 한 번 일어나면 되돌리기 비싼 실수를 실행 전에 멈춥니다.",
+      "서명 없이 \"성공\"한 release 빌드처럼 초록불 뒤에 숨은 문제를 알립니다."],
+      md:[
+      "md에 \"서명 파일을 읽지 마라\"고 적으면 모델에게 부탁하는 것입니다. 잊거나 다른 도구로 돌아갈 수 있습니다. 훅은 하네스가 실행해 모델이 우회할 수 없습니다.",
+      "컨텍스트를 쓰지 않습니다(0 tok). md 규칙은 매 세션 자리를 차지합니다.",
+      "판정이 테스트로 고정돼 있습니다. 아래 \"무엇이 막히나\" 표가 그 테스트에서 만들어집니다."]},
+    en: { why:[
+      "Stops mistakes that are expensive to undo — leaked signing keys, a tampered wrapper, a deleted Gradle cache — before they run.",
+      "Flags problems hiding behind a green build, like a release build that \"succeeded\" unsigned."],
+      md:[
+      "\"Don't read signing files\" in markdown is a request to the model. It can forget, or reach the file another way. A hook runs in the harness; the model cannot route around it.",
+      "It costs no context (0 tok). A markdown rule takes room every session.",
+      "Verdicts are pinned by tests, and the \"What gets blocked\" table below is generated from them."]}
+  },
+  "git-guard": {
+    ko: { why:[
+      "<code>--force</code> push, 보호 브랜치 직접 push, <code>reset --hard</code>·<code>clean -fd</code>처럼 남의 커밋이나 커밋하지 않은 변경을 날리는 명령을 실행 전에 멈춥니다.",
+      "<code>git restore 파일</code>, <code>--force-with-lease</code> 같은 좁은 작업은 통과시켜 일을 막지 않습니다."],
+      md:[
+      "md 규칙은 지켜 달라는 부탁이고, 훅은 실행되지 않게 막습니다. <code>&&</code>·줄바꿈·heredoc으로 이어진 명령도 같은 기준으로 봅니다.",
+      "서버의 브랜치 보호는 push가 나간 뒤에 거절합니다. 훅은 로컬에서 명령 전에 멈추고, <code>reset</code>·<code>clean</code>처럼 서버가 볼 수 없는 로컬 명령도 막습니다.",
+      "컨텍스트를 쓰지 않습니다(0 tok)."]},
+    en: { why:[
+      "Stops commands that wipe other people's commits or your uncommitted work — <code>--force</code> pushes, direct pushes to protected branches, <code>reset --hard</code>, <code>clean -fd</code> — before they run.",
+      "Narrow operations like <code>git restore &lt;file&gt;</code> and <code>--force-with-lease</code> pass, so work isn't blocked."],
+      md:[
+      "A markdown rule asks; a hook prevents. Commands chained with <code>&&</code>, newlines or heredocs are judged the same way.",
+      "Server-side branch protection rejects a push after it leaves. The hook stops it locally, before it runs, and also covers local-only commands like <code>reset</code> and <code>clean</code> that a server never sees.",
+      "It costs no context (0 tok)."]}
+  },
+  "android-audit": {
+    ko: { why:[
+      "훅을 설치하기 전에 들어간 것, 사람이 직접 커밋한 것, <code>git add .</code>로 딸려 들어간 서명 파일·평문 password를 찾습니다.",
+      "종료 코드가 있어 CI에 그대로 걸 수 있습니다."],
+      md:[
+      "md에 \"시크릿을 찾아봐\"라고 적으면 모델이 매번 다르게 찾고, 확인하려고 값을 채팅에 옮길 수 있습니다. 이 도구는 같은 규칙으로 돌고 값은 출력하지 않습니다.",
+      "판정 규칙이 android-guard 훅과 같고, 테스트가 두 쪽이 같은지 확인합니다."]},
+    en: { why:[
+      "Finds signing files and plaintext passwords that got in before the hooks, were committed by hand, or rode along with <code>git add .</code>.",
+      "It has exit codes, so it drops straight into CI."],
+      md:[
+      "\"Look for secrets\" in markdown means the model searches differently each time, and may paste a value into chat to confirm it. The tool runs the same rules every time and never prints values.",
+      "Its rules match the android-guard hooks, and a test checks that the two stay identical."]}
+  },
+  "maestro-e2e": {
+    ko: { why:[
+      "화면이 망가진 채 머지·배포되는 것을 PR마다 도는 CI smoke로 막습니다.",
+      "실제로 CI를 멈추게 했던 원인(정규식 id, APK 전송 멈춤, 재실행 레이스, 부팅 직후 부하)을 피하는 템플릿을 그대로 씁니다.",
+      "Android와 iOS가 같은 id로 Flow 하나를 같이 씁니다.",
+      "화면 작업은 Maestro 결과가 있어야 마칩니다. Claude가 E2E를 떠올리지 못하거나 돌렸다고만 말하고 넘어가는 일이 없습니다."],
+      md:[
+      "md 가이드는 설명이고, 이 플러그인은 복사해 쓰는 템플릿(공통 subflow, CI job, 안정화 스크립트)과 절차(프로젝트 분석, 실패 판정)까지 담습니다.",
+      "저장소마다 복사한 가이드는 따로 낡습니다. 프로젝트에 복사해 둔 가이드가 플러그인과 어긋나는 일이 실제로 있었습니다. 프로젝트에는 id 표와 APP_ID처럼 그 저장소에만 해당하는 것만 둡니다.",
+      "md에 \"화면을 고치면 돌려라\"라고 적으면 지시라서 가끔 건너뜁니다. 이 플러그인은 Stop 훅이 이번 작업에서 화면 코드가 바뀌었는지 직접 확인하고, Maestro가 만든 리포트가 있어야 마치게 둡니다.",
+      "스킬은 필요할 때만 읽혀 평소 컨텍스트를 쓰지 않습니다."]},
+    en: { why:[
+      "CI smoke on every PR stops a broken screen from being merged and shipped.",
+      "Templates that avoid what actually stalled CI — regex ids, stuck APK transfers, relaunch races, post-boot load.",
+      "Android and iOS share one flow through the same ids.",
+      "Screen work ends only with a Maestro result, so E2E isn't skipped because Claude didn't think of it, or claimed without being run."],
+      md:[
+      "A markdown guide explains; this plugin also ships templates you copy (shared subflow, CI job, stabilisation scripts) and procedures (project analysis, failure triage).",
+      "A guide copied into each repo drifts. A copy kept in a project really did fall out of step with the plugin. The project keeps only what is its own — the id table and APP_ID.",
+      "\"Run Maestro after screen changes\" in markdown is an instruction, and sometimes gets skipped. Here a Stop hook checks whether this turn changed screen code, and lets Claude finish only once a report Maestro wrote exists.",
+      "Skills are read only when needed, so they cost no context the rest of the time."]}
+  },
+  "explain-diff": {
+    ko: { why:[
+      "PR diff는 무엇이 바뀌었는지는 보여 주지만, 왜 그렇게 바뀌었고 주변 시스템에서 무슨 뜻인지는 보여 주지 않습니다. 배경과 예시 데이터로 그 빈칸을 채웁니다.",
+      "에이전트가 만든 변경을 이해하지 못한 채 병합하는 일을 줄입니다. 퀴즈 5문항으로 정말 이해했는지 스스로 확인합니다."],
+      md:[
+      "md에 \"PR을 설명할 때는 이렇게\"라고 적어 두면 설명을 부탁하지 않는 세션에서도 매번 컨텍스트를 씁니다. 스킬은 설명(~70 tok)만 올라가 있다가 요청할 때 본문을 읽고, HTML 형식 세부는 쓸 때만 읽습니다.",
+      "페이지 구성과 저장 전 점검 목록이 스킬에 고정돼 있어서 매번 같은 형식으로 나옵니다."]},
+    en: { why:[
+      "A PR diff shows what changed, not why, or what it means for the system around it. Background and toy data fill that gap.",
+      "It makes it harder to merge an agent's change you don't actually understand. Five questions let you check yourself."],
+      md:[
+      "\"When explaining a PR, do this\" in markdown takes context every session, even when nobody asks for an explanation. A skill keeps only its description (~70 tok) loaded, reads the body on request, and reads the HTML format details only while writing.",
+      "The page structure and the pre-save checklist live in the skill, so the output has the same shape every time."]}
+  },
+  "agent-orchestrator": {
+    ko: { why:[
+      "자기가 쓴 것을 자기가 검사하면 통과시킵니다. 테스트가 통과했다는 사실은 \"그 테스트가 옳은 것을 검사했다\"를 뜻하지 않습니다.",
+      "실제로 구현자가 \"가설이 확정됐다\"고 보고하고 테스트도 통과했지만, 그 결론을 숨긴 채 받은 리뷰어가 라이브러리 소스를 열어 <strong>테스트가 통과하는 진짜 이유</strong>와 결론을 넓게 읽으면 틀리는 네 지점을 찾아냈습니다.",
+      "범위가 종료 코드로 판정됩니다. 겸사겸사 고친 것이 리뷰까지 흘러가지 않습니다."],
+      md:[
+      "md에 \"구현자와 리뷰어를 나눠라\"라고 적어도 한 세션 안에서는 결국 같은 맥락을 봅니다. 이 절차는 산출물을 파일로 넘겨 맥락 자체를 끊습니다.",
+      "<code>scope-guard.sh</code>는 스킬 없이도 씁니다. 계획의 「건드릴 파일」을 허용 목록으로 읽고 벗어나면 종료 코드 1입니다.",
+      "산출물은 <code>.orchestrate/</code>에 두고 <code>.git/info/exclude</code>에 넣습니다. 그 파일 자체가 커밋되지 않으므로 팀 설정을 건드리지 않습니다."]},
+    en: { why:[
+      "Whoever wrote something passes it when they check it themselves. A passing test does not mean the test checked the right thing.",
+      "In a real run the implementer reported a \"confirmed hypothesis\" and the tests passed, yet a reviewer handed a brief without that conclusion opened the library source and found <strong>the real reason the tests pass</strong> — and four places where the conclusion is wrong if read broadly.",
+      "Scope is decided by an exit code, so a drive-by fix never reaches the review."],
+      md:[
+      "\"Separate the implementer and the reviewer\" in markdown still leaves one session looking at one context. This procedure hands work over as files and cuts the context itself.",
+      "<code>scope-guard.sh</code> works without the skill: it reads the plan's file list as an allowlist and exits 1 on anything outside it.",
+      "Artifacts live in <code>.orchestrate/</code> and are listed in <code>.git/info/exclude</code>, which is itself never committed, so no team setting is touched."]}
+  },
+  "ui-contract": {
+    ko: { why:[
+      "이미지 한 장으로는 padding이 16인지 20인지, line-height가 22인지 24인지 알 수 없습니다. AI가 UI를 못 짜서가 아니라 <strong>입력에 수치가 없었기 때문</strong>입니다.",
+      "수치가 틀리면 그 위에 올린 구현은 계속 흔들립니다. 그래서 코드를 쓰기 전에 수치를 먼저 고정합니다.",
+      "스크린샷뿐일 때는 계약 파일을 만들지 않습니다. 추측에 계약의 형식을 입히면 나중에 읽는 사람이 그것이 측정값인지 구별할 수 없습니다."],
+      md:[
+      "md에 \"디자인대로 만들어라\"라고 적어도 대조할 기준이 없습니다. 계약 파일은 숫자라서 구현이 맞는지 판정할 수 있고, 어느 쪽에도 없는 숫자를 쓰면 위반으로 잡힙니다.",
+      "계약 파일은 프로젝트에 화면마다 남습니다. 플러그인 업데이트가 덮어쓰지 않고, 디자이너·구현자·리뷰어가 같은 파일을 봅니다.",
+      "작업 범위와 완료 보고 형식은 <code>context-pack</code>, 세션을 갈라 돌리는 왕복은 <code>agent-orchestrator</code>가 정본입니다. 여기서 같은 절차를 다시 만들지 않습니다."]},
+    en: { why:[
+      "An image cannot tell you whether the padding is 16 or 20, or the line height 22 or 24. The model isn't bad at UI — <strong>the input had no numbers in it.</strong>",
+      "Wrong numbers keep the implementation on top of them wobbling, so the numbers are pinned before any code.",
+      "With only a screenshot, no contract is written: a guess in the contract's format is indistinguishable from a measurement to whoever reads it later."],
+      md:[
+      "\"Match the design\" in markdown leaves nothing to compare against. A contract is numbers, so an implementation can be judged, and a number from neither file is caught as a violation.",
+      "Contract files stay in the project, one set per screen. Plugin updates don't overwrite them, and designer, implementer and reviewer read the same files.",
+      "Task scope and the completion report belong to <code>context-pack</code>; splitting sessions belongs to <code>agent-orchestrator</code>. This plugin doesn't rebuild either."]}
+  },
+  "ui-polish": {
+    ko: { why:[
+      "AI가 만든 화면은 같은 방식으로 틀립니다. 모든 면이 빛나고, 라벨마다 이모지가 붙고, 여백은 그때그때 다르고, 제품 이름을 바꿔도 그대로 어울립니다.",
+      "원본 unslop의 값은 영문·웹 기준입니다. 한글은 획이 많아 같은 굵기에서 더 빽빽해 보이고, 글꼴이 그 굵기를 아예 갖고 있지 않을 수도 있습니다.",
+      "이미 쓰이는 화면에서는 변화 자체가 비용입니다. 걸리는 게 없으면 <strong>그렇다고 말하고 멈춥니다.</strong>"],
+      md:[
+      "md 규칙은 다듬지 않는 세션에서도 매번 컨텍스트를 씁니다. 스킬은 다듬을 때만 본문을 읽고, 모바일·한국어·디자인 소스 상세는 필요한 절만 읽습니다.",
+      "훅은 <strong>새로 생긴</strong> 화면 파일만 보고 한 줄로 묻습니다. 막지도 고치지도 않습니다 — 기존 화면을 한 줄 고칠 때마다 알림이 뜨면 정작 필요할 때도 안 읽히기 때문입니다. 끄려면 <code>UI_POLISH_DISABLE_SCREEN_NOTICE=1</code>.",
+      "원본을 복사해 고치지 않고 보정만 얹습니다. 진단 목록과 방향 다섯 줄, 아홉 단계의 순서는 <a href=\"https://github.com/heydamir/unslop\">unslop</a>(CC BY 4.0)이 정본입니다."]},
+    en: { why:[
+      "AI-generated screens go wrong the same way: every surface glows, every label gets an emoji, spacing differs each time, and swapping the product name changes nothing.",
+      "unslop's values are set for English on the web. Korean has more strokes, so the same weight reads denser — and the font may not even ship that weight.",
+      "On a screen people already use, change itself is a cost. With nothing to fix it <strong>says so and stops.</strong>"],
+      md:[
+      "A markdown rule costs context in every session, including the ones where nobody is polishing. The skill reads its body only while polishing, and the mobile, Korean and design-source details only section by section.",
+      "The hook looks only at <strong>newly created</strong> screen files and asks in one line. It never blocks or edits — a notice on every one-line change to an existing screen stops being read when it matters. Turn it off with <code>UI_POLISH_DISABLE_SCREEN_NOTICE=1</code>.",
+      "Nothing is forked from the original; corrections are layered on top. The diagnosis list, the five direction lines and the order of the nine passes belong to <a href=\"https://github.com/heydamir/unslop\">unslop</a> (CC BY 4.0)."]}
+  }
+};
+
+// 팀에서 쓸 때. 설치 바로 다음에 순서도 노드로 넣습니다.
+// project 범위의 .claude/settings.json은 플러그인을 켜기만 하고 내려받지는 않습니다(공식 문서 plugins/install).
+const PROJ_KO = "팀 모두에게 같게 걸려면 한 사람이 <code>--scope project</code>로 설치해 <code>.claude/settings.json</code>을 커밋합니다. 그 파일은 플러그인을 켜기만 하고 내려받지는 않으므로, 팀원은 각자 같은 설치 명령을 한 번 실행합니다. 설정 파일을 고쳐 커밋하는 건 한 사람입니다. 설치 뒤 그 파일에 차이(키 순서 등)가 생겨도 커밋하지 않습니다.";
+const PROJ_EN = "To give everyone the same setup, one person installs with <code>--scope project</code> and commits <code>.claude/settings.json</code>. That file only enables the plugin; it doesn't download it, so each teammate runs the same install command once. Only one person edits and commits the settings file. If installing leaves a diff in it (key order and the like), don't commit it.";
+const TEAM = {
+  "context-pack": {
+    ko:{t:"팀에서 쓸 때",d:"도입은 한 사람이 맡아 기존 지침·계획과 통합합니다. 작업별 팩은 다른 이름으로 나누고, 같은 계획을 두 세션이 동시에 고치지 않습니다. 개인 도입은 개인 지침에 연결하며 팀 파일로 옮기지 않습니다."},
+    en:{t:"Using it as a team",d:"One person adopts and integrates existing instructions and plans. Use distinct task names and avoid two writers on one plan. Personal adoption belongs in personal instructions, not team files."}},
+  "android-review": {
+    ko:{t:"팀에서 쓸 때", d:"각자 설치하면 됩니다. 리뷰는 저장소 파일을 바꾸지 않아 서로 겹칠 일이 없습니다."},
+    en:{t:"Using it as a team", d:"Everyone installs it for themselves. A review changes no repository files, so nothing collides."}},
+  "android-guard": {
+    ko:{t:"팀에서 쓸 때", d:PROJ_KO + " 나만 쓰려면 <code>--scope local</code>로 각자 넣습니다. 서로 영향이 없습니다."},
+    en:{t:"Using it as a team", d:PROJ_EN + " To use it just for yourself, install with <code>--scope local</code>; it affects no one else."}},
+  "git-guard": {
+    ko:{t:"팀에서 쓸 때", d:PROJ_KO + " 보호 목록을 바꾸는 <code>GIT_GUARD_PROTECTED_BRANCHES</code>는 각자 셸에 두는 값이라 팀원마다 다를 수 있습니다."},
+    en:{t:"Using it as a team", d:PROJ_EN + " <code>GIT_GUARD_PROTECTED_BRANCHES</code> lives in each person's shell, so the protected list can differ between teammates."}},
+  "android-audit": {
+    ko:{t:"팀에서 쓸 때", d:"각자 설치해 실행해도 저장소를 바꾸지 않습니다. CI에 거는 것은 한 사람이 PR 하나로 합니다."},
+    en:{t:"Using it as a team", d:"Anyone can install and run it; it changes nothing in the repo. Wiring it into CI is one person's single PR."}},
+  "maestro-e2e": {
+    ko:{t:"팀에서 쓸 때 — 설치는 모두, 도입은 한 사람", d:"한 사람이 project 범위로 설치해 <code>.claude/settings.json</code>을 커밋하고, 팀원은 각자 같은 설치 명령을 한 번 실행합니다. 그 파일은 플러그인을 켜기만 하고 내려받지는 않습니다. <strong>아래 도입 1~4단계는 한 사람이 맡습니다.</strong> 여럿이 동시에 도입하면 같은 화면에 서로 다른 이름의 id를 붙이고 <code>.maestro/</code>와 CI job을 따로 만들어 충돌합니다. 시작하기 전에 열린 PR과 브랜치에 <code>.maestro/</code>나 테스트 id 작업이 있는지 보고, 팀에 알립니다."},
+    en:{t:"Using it as a team — everyone installs, one person adopts", d:"One person installs at project scope and commits <code>.claude/settings.json</code>; each teammate runs the same install command once, since that file only enables the plugin and doesn't download it. <strong>Steps 1–4 below are one person's job.</strong> If several people adopt at once, the same screens get ids under different names and separate <code>.maestro/</code> folders and CI jobs, and everything collides. Before starting, check open PRs and branches for <code>.maestro/</code> or test-id work, and tell the team."}},
+  "explain-diff": {
+    ko:{t:"팀에서 쓸 때", d:"각자 설치하면 됩니다. 페이지는 저장소 밖에 저장돼 커밋에 섞이지 않습니다. 큰 PR을 처음 보는 팀원에게 건네기 좋습니다."},
+    en:{t:"Using it as a team", d:"Everyone installs it for themselves. Pages are saved outside the repo, so nothing lands in a commit. Handy to pass to a teammate who is new to a large PR."}},
+  "agent-orchestrator": {
+    ko:{t:"팀에서 쓸 때", d:"각자 설치하면 됩니다. 산출물은 <code>.orchestrate/</code>에 남고 <code>.git/info/exclude</code>로 빠지므로 팀 저장소 파일이나 설정을 건드리지 않습니다. <strong>한 작업의 왕복은 한 사람이 끝까지 지휘합니다.</strong> 중간에 다른 세션이 끼면 계획과 실제 범위가 갈라집니다. 넘기는 쪽이 커밋·푸시를 하지 않으므로, 결과를 브랜치에 올리는 것도 지휘한 사람이 합니다."},
+    en:{t:"Using it as a team", d:"Everyone installs it for themselves. Artifacts stay in <code>.orchestrate/</code> and are excluded through <code>.git/info/exclude</code>, so no team file or setting is touched. <strong>One person drives a task's round trip from start to finish</strong> — another session joining halfway splits the plan from the real scope. Since the agents never commit or push, putting the result on a branch is also the driver's job."}},
+  "ui-contract": {
+    ko:{t:"팀에서 쓸 때", d:"각자 설치하면 됩니다. <strong>계약 파일은 저장소에 커밋해</strong> 디자이너·구현자·리뷰어가 같은 수치를 봅니다. 한 화면의 계약은 한 사람이 뽑고, <code>ambiguity-report.md</code>의 답은 디자이너에게 받아 그 파일에 적습니다 — 채팅에만 남기면 다음 사람이 다시 묻게 됩니다."},
+    en:{t:"Using it as a team", d:"Everyone installs it for themselves. <strong>Commit the contract files</strong> so designer, implementer and reviewer read the same numbers. One person extracts a screen's contract, and answers to <code>ambiguity-report.md</code> come from the designer and go back into that file — left in chat, the next person asks again."}},
+  "ui-polish": {
+    ko:{t:"팀에서 쓸 때", d:PROJ_KO + " 알림만 하는 훅이라 <code>--scope local</code>로 각자 넣어도 됩니다. 공통 컴포넌트나 테마 토큰을 바꾸면 그것을 쓰는 다른 화면도 함께 바뀌므로, 바뀌는 화면을 PR에 적어 둡니다."},
+    en:{t:"Using it as a team", d:PROJ_EN + " The hook only notifies, so installing it per person with <code>--scope local</code> is fine too. Changing a shared component or a theme token changes every screen that uses it, so list those screens in the PR."}},
+};
+
+const fd = document.getElementById("fd");
+const TEAM_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19"/><circle cx="10" cy="7.5" r="3"/><path d="M20 19v-1.5a3.5 3.5 0 0 0-2.6-3.4M15.4 4.6a3 3 0 0 1 0 5.8"/></svg>';
+let fdName = null;
+function flowNode(s){
+  const code = s.code ? `<pre>${esc(s.code)}</pre>` : "";
+  if(s.k === "phase") return `<li class="k-phase"><span>${s.t}</span></li>`;
+  // 갈래가 넷이면 2x2로, 그 밖에는 한 줄에 둡니다. 마지막 칸 하나만 홀로 남지 않게 합니다.
+  const cols = s.items && (s.items.length === 4 ? 2 : s.items.length);
+  if(s.k === "branch") return `<li class="k-branch"><p class="q">${s.t}</p><div class="opts" style="--cols:${cols}">${
+    s.items.map(o => `<div class="o o-${o.v}"><b>${o.t}</b><p>${o.d}</p></div>`).join("")}</div></li>`;
+  const title = s.k === "team" ? `<b>${TEAM_ICON}<span>${s.t}</span></b>` : `<b>${s.t}</b>`;
+  return `<li class="k-${s.k}"><div class="n">${title}${s.d ? `<p>${s.d}</p>` : ""}${code}</div></li>`;
+}
+function renderFlow(){
+  if(!fdName) return;
+  const f = FLOWS[fdName][lang];
+  document.getElementById("fd-kind").textContent = f.kind;
+  document.getElementById("fd-title").textContent = fdName;
+  document.getElementById("fd-sum").textContent = f.sum;
+  const w = WHY[fdName][lang], tm = TEAM[fdName][lang], ko = lang === "ko";
+  document.getElementById("fd-why-h").textContent = ko ? "왜 쓰나" : "Why use it";
+  document.getElementById("fd-md-h").textContent = ko ? "md 파일로 적어 두는 것과 차이" : "Versus a markdown file";
+  document.getElementById("fd-flow-h").textContent = ko ? "진행 순서" : "How it runs";
+  document.getElementById("fd-why").innerHTML = w.why.map(x => `<li>${x}</li>`).join("");
+  document.getElementById("fd-md").innerHTML = w.md.map(x => `<li>${x}</li>`).join("");
+  // 팀 노드는 설치 바로 다음에 둡니다.
+  const steps = [f.steps[0], {k:"team", t:tm.t, d:tm.d}, ...f.steps.slice(1)];
+  document.getElementById("fd-flow").innerHTML = steps.map(flowNode).join("");
+  const src = document.getElementById("fd-src");
+  src.href = `https://github.com/DeokWooAhn/ahn-cc-kit/tree/main/plugins/${fdName}`;
+  src.textContent = lang === "ko" ? "README와 스킬 원문 보기 →" : "Read the README and skill source →";
+  document.getElementById("fd-close").setAttribute("aria-label", lang === "ko" ? "닫기" : "Close");
+}
+function openFlow(name){
+  if(!FLOWS[name]) return;
+  fdName = name;
+  renderFlow();
+  if(!fd.open) fd.showModal();
+  fd.querySelector(".fd-body").scrollTop = 0;
+  history.replaceState(null, "", "#flow-" + name);
+}
+document.querySelectorAll(".card[data-plugin]").forEach(c =>
+  c.addEventListener("click", () => openFlow(c.dataset.plugin)));
+document.getElementById("fd-close").onclick = () => fd.close();
+// 대화상자 바깥(배경)을 누르면 닫습니다.
+fd.addEventListener("click", e => { if(e.target === fd) fd.close(); });
+fd.addEventListener("close", () => {
+  if(location.hash.startsWith("#flow-")) history.replaceState(null, "", location.pathname + location.search);
+  const card = document.querySelector(`.card[data-plugin="${fdName}"]`);
+  if(card) card.focus({preventScroll:true});
+  fdName = null;
+});
+
+fetch("../cases.json").then(r => r.json()).then(d => { DATA = d; render(); })
+  .catch(() => render());
+apply();
+// 주소에 #flow-<플러그인>이 있으면 그 순서도를 엽니다. 링크로 바로 공유할 수 있습니다.
+if(location.hash.startsWith("#flow-")) openFlow(location.hash.slice(6));
+addEventListener("hashchange", () => { if(location.hash.startsWith("#flow-")) openFlow(location.hash.slice(6)); });
+</script>
+</body>
+</html>

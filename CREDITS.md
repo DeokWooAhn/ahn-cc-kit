@@ -85,7 +85,11 @@ SwiftUI 의 `monospacedDigit()`, Flutter 의 `FontFeature.tabularFigures()`.
 → 검수의 순서와, 토큰 표의 시작값(중립 램프, 타입 스케일, 반경, 모션 곡선)이 거기서 왔습니다.
 
 페이지에 원본의 문장이나 코드를 옮기지는 않았습니다. 색·글꼴·배치·문구는 이 저장소의 제품에서
-끌어낸 것이고, 히어로의 터미널 출력은 `plugins/git-guard/hooks/protected-branch-guard.sh` 가
+끌어낸 것입니다. 플러그인별 설명과 진행 순서는 각 플러그인의 README·SKILL.md 에서 옮겼고,
+훅 판정 136건은 `scripts/gen-cases.py` 가 훅 테스트에서 그대로 생성합니다.
+
+이전 판은 `docs/v1/` 에 그대로 남겨 두었습니다. 같은 절차로 만든 것이라 출처는 위와 같고,
+그쪽 히어로의 터미널 출력은 `plugins/git-guard/hooks/protected-branch-guard.sh` 가
 실제로 내보내는 문구입니다.
 
 본문 글꼴은 **[Pretendard](https://github.com/orioncactus/pretendard)** (길형진,
